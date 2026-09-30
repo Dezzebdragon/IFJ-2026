@@ -5,8 +5,8 @@
 
 typedef enum {
     EOF,
-    LBRACKET,
-    RBRACKET,
+    LPARENT,
+    RPARENT,
     
 } TOKEN;
 
