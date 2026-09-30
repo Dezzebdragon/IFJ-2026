@@ -4,20 +4,25 @@
 #include <stddef.h>
 
 typedef enum {
-    NEWLINE,
-    INLINE,
+    DEFAULT,
+    EQL_1,
 
 } state_t; // mealy finite state machine
 
 typedef enum {
-    EOF,
-    LPARENT,
-    RPARENT,
+    EOF_TOK,
+    EOL_TOK,
+    L_PARENTH,
+    R_PARENTH,
+    L_BRACKET,
+    R_BRACKET,
+    ASSIGN,
+    EQUALS,
     
-} token_t;
+} tok_name_t;
 
 typedef struct {
-    token_t type;
+    tok_name_t name;
     char *value;
     unsigned block;
     unsigned line;
