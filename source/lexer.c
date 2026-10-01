@@ -1,10 +1,11 @@
 #include "lexer.h"
 
 #include "stdio.h"
+#include "stdlib.h"
 
 void init_token(token_t *token)
 {
-    *token->value = NULL;
+    token->value = NULL;
 }
 
 void delete_token(token_t *token)
@@ -24,7 +25,7 @@ void fill_token(token_t *t, tok_name_t n, char *v, unsigned l, unsigned c, unsig
 
 token_t get_token()
 {
-    static unsigned line = 0;
+    static unsigned line = 1;
     static unsigned column = 0;
     static unsigned block = 0;
     state_t state = DEFAULT;
@@ -32,7 +33,7 @@ token_t get_token()
     init_token(&token);
 
     int c;
-    while(true) {
+    while(1) {
         c = getchar();
         switch(state) {
             case DEFAULT:
@@ -73,15 +74,16 @@ token_t get_token()
                         fill_token(&token, R_BRACKET, NULL, line, column, block);
                         return token;
 
-                    // potentionaly double character tokes -- first part
+                    // potentially double character tokes -- first part
                     case '=':
                         column++;
                         state = EQL_1;
                         break;
 
                 }
+                break;
 
-            // potentionaly double character tokes -- second part
+            // potentially double character tokes -- second part
             case EQL_1:
                 if(c == '=') {
                     column++;

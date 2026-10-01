@@ -24,9 +24,9 @@ typedef enum {
 typedef struct {
     tok_name_t name;
     char *value;
-    unsigned block;
     unsigned line;
     unsigned column;
+    unsigned block;
 } token_t;
 
 token_t get_token();
