@@ -81,6 +81,10 @@ token_t get_token()
                         column++;
                         fill_token(&token, TOK_SEMICOLON, NULL, line, column, block);
                         return token;
+                    case '*':
+                        column++;
+                        fill_token(&token, TOK_MULTIPLY, NULL, line, column, block);
+                        return token;
 
                     // potentially double character tokes -- first part
                     case '=':

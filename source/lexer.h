@@ -26,6 +26,7 @@ typedef enum {
     TOK_AND_2, // '&&'
     TOK_OR_1, // '|'
     TOK_OR_2, // '||'
+    TOK_MULTIPLY, // '*'
     
 } tok_name_t;
 
