@@ -28,7 +28,7 @@ token_t get_token()
     static unsigned line = 1;
     static unsigned column = 0;
     static unsigned block = 0;
-    state_t state = DEFAULT;
+    state_t state = STATE_DEFAULT;
     token_t token;
     init_token(&token);
 
@@ -36,10 +36,10 @@ token_t get_token()
     while(1) {
         c = getchar();
         switch(state) {
-            case DEFAULT:
+            case STATE_DEFAULT:
                 switch (c) {
                     case EOF:
-                        fill_token(&token, EOF_TOK, NULL, line, column, block);
+                        fill_token(&token, TOK_EOF, NULL, line, column, block);
                         return token;
                     case ' ':
                         if(column == block) // spaces at the beginning of the line -- block indentation 
@@ -49,7 +49,7 @@ token_t get_token()
                         break;
                     case '\n':
                         column++;
-                        fill_token(&token, EOL_TOK, NULL, line, column, block);
+                        fill_token(&token, TOK_EOL, NULL, line, column, block);
                         column = 0;
                         block = 0;
                         line++;
@@ -59,44 +59,82 @@ token_t get_token()
                     // single character tokens
                     case '(':
                         column++;
-                        fill_token(&token, L_PARENTH, NULL, line, column, block);
+                        fill_token(&token, TOK_L_PARENTH, NULL, line, column, block);
                         return token;
                     case ')':
                         column++;
-                        fill_token(&token, R_PARENTH, NULL, line, column, block);
+                        fill_token(&token, TOK_R_PARENTH, NULL, line, column, block);
                         return token;
                     case '[':
                         column++;
-                        fill_token(&token, L_BRACKET, NULL, line, column, block);
+                        fill_token(&token, TOK_L_BRACKET, NULL, line, column, block);
                         return token;
                     case ']':
                         column++;
-                        fill_token(&token, R_BRACKET, NULL, line, column, block);
+                        fill_token(&token, TOK_R_BRACKET, NULL, line, column, block);
+                        return token;
+                    case ':':
+                        column++;
+                        fill_token(&token, TOK_COLON, NULL, line, column, block);
+                        return token;
+                    case ';':
+                        column++;
+                        fill_token(&token, TOK_SEMICOLON, NULL, line, column, block);
                         return token;
 
                     // potentially double character tokes -- first part
                     case '=':
                         column++;
-                        state = EQL_1;
+                        state = STATE_EQL_1;
+                        break;
+                    case '&':
+                        column++;
+                        state = STATE_AND_1;
+                        break;
+                    case '|':
+                        column++;
+                        state = STATE_OR_1;
                         break;
 
                 }
                 break;
 
             // potentially double character tokes -- second part
-            case EQL_1:
+            case STATE_EQL_1:
                 if(c == '=') {
                     column++;
-                    fill_token(&token, EQUALS, NULL, line, column, block);
+                    fill_token(&token, TOK_EQUALS, NULL, line, column, block);
                     return token;
                 }
                 else {
                     ungetc(c, stdin);
-                    fill_token(&token, ASSIGN, NULL, line, column, block);
+                    fill_token(&token, TOK_ASSIGN, NULL, line, column, block);
                     return token;
                 }
                 // state returns to DEFAULT by calling function again 
                 break;
+            case STATE_AND_1:
+                if(c == '&') {
+                    column++;
+                    fill_token(&token, TOK_AND_2, NULL, line, column, block);
+                    return token;
+                }
+                else {
+                    ungetc(c, stdin);
+                    fill_token(&token, TOK_AND_1, NULL, line, column, block);
+                    return token;
+                }
+            case STATE_OR_1:
+                if(c == '&') {
+                    column++;
+                    fill_token(&token, TOK_OR_2, NULL, line, column, block);
+                    return token;
+                }
+                else {
+                    ungetc(c, stdin);
+                    fill_token(&token, TOK_OR_1, NULL, line, column, block);
+                    return token;
+                }
 
         }
     }

@@ -4,20 +4,28 @@
 #include <stddef.h>
 
 typedef enum {
-    DEFAULT,
-    EQL_1,
+    STATE_DEFAULT,
+    STATE_EQL_1,
+    STATE_AND_1,
+    STATE_OR_1,
 
 } state_t; // mealy finite state machine
 
 typedef enum {
-    EOF_TOK,
-    EOL_TOK,
-    L_PARENTH,
-    R_PARENTH,
-    L_BRACKET,
-    R_BRACKET,
-    ASSIGN,
-    EQUALS,
+    TOK_EOF,
+    TOK_EOL, // '\n'
+    TOK_L_PARENTH, // '('
+    TOK_R_PARENTH, // ')'
+    TOK_L_BRACKET, // '['
+    TOK_R_BRACKET, // ']'
+    TOK_ASSIGN, // '='
+    TOK_EQUALS, // '=='
+    TOK_COLON, // ':'
+    TOK_SEMICOLON, // ';'
+    TOK_AND_1, // '&'
+    TOK_AND_2, // '&&'
+    TOK_OR_1, // '|'
+    TOK_OR_2, // '||'
     
 } tok_name_t;
 
