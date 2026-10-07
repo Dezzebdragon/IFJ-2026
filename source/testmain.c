@@ -2,7 +2,7 @@
 
 #include "stdio.h"
 
-int main()
+int main(void)
 {
     token_t tokens[1024];
     int count = 0;

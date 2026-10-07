@@ -5,9 +5,10 @@
 
 typedef enum {
     STATE_DEFAULT,
-    STATE_EQL_1,
-    STATE_AND_1,
-    STATE_OR_1,
+    STATE_EQL,
+    STATE_AND,
+    STATE_OR,
+    STATE_L_PARENTH,
 
 } state_t; // mealy finite state machine
 
@@ -26,20 +27,66 @@ typedef enum {
     TOK_AND_2, // '&&'
     TOK_OR_1, // '|'
     TOK_OR_2, // '||'
-    TOK_MULTIPLY, // '*'
+    TOK_STAR, // '*'
+    TOK_UNIT, // '()'
+
+    TOK_ID, // my_variable
+    TOK_STRING_LIT, // "ahoj\n"
     
 } tok_name_t;
 
+typedef enum {
+    DEF,
+    DO, 
+    DOUBLE,
+    ELSE,
+    IF,
+    IMPORT,
+    INT,
+    RETURN,
+    STRING,
+    THEN,
+    UNIT,
+    VAL,
+    VAR,
+    WHILE,
+    BOOLEAN,
+    CASE,
+    CLASS,
+    EXTENSION,
+    FOR,
+    LIST,
+    MATCH,
+    TYPE,
+} keyword_t;
+
+typedef struct {
+    char *data;
+    size_t length;
+    size_t allocated;
+} string_t;
+
+typedef union {
+    long i;
+    double d;
+    string_t s;
+    keyword_t k;
+} token_value_t;
+
 typedef struct {
     tok_name_t name;
-    char *value;
+    token_value_t value;
     unsigned line;
     unsigned column;
     unsigned block;
 } token_t;
 
-token_t get_token();
+
+token_t get_token(void);
 void init_token(token_t *token);
 void delete_token(token_t *token);
+void str_init(string_t *str);
+void char_push(string_t *str, char c);
+extern const char *const tok_names[];
 
 #endif
