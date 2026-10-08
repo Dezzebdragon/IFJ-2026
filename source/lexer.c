@@ -176,6 +176,7 @@ token_t get_token(void)
                     case '"':
                         column++;
                         state = STATE_QUOTE;
+                        str_init(&token.value.s);
                         break;
 
                 }
@@ -295,7 +296,6 @@ token_t get_token(void)
                     fill_token(&token, TOK_STRING_LIT, line, column, block);
                     return token;
                 }
-                
                     else if(c == '\\') {
                         column++;
                         state = STATE_ESCAPE;
@@ -303,11 +303,6 @@ token_t get_token(void)
                     else if(c == '\n') {
                         fprintf(stderr, "Error: Unterminated string literal at line %u, column %u\n", line, column);
                         exit(EXIT_FAILURE); // TODO: handle exit codes
-                    }
-                    else if(c == '"') {
-                        column++;
-                        fill_token(&token, TOK_STRING_LIT, line, column, block);
-                        return token;
                     }
                     else {
                         char_push(&token.value.s, (char)c);
@@ -318,6 +313,11 @@ token_t get_token(void)
                 if(c == '"') {
                     column++;
                     state = STATE_MULTILINE_STRING_END_1;
+                }
+                else if(c == '\n') {
+                    char_push(&token.value.s, '\n');
+                    line++;
+                    column = 0;
                 }
                 else {
                     char_push(&token.value.s, (char)c);
@@ -332,7 +332,7 @@ token_t get_token(void)
                 }
                 else {
                     char_push(&token.value.s, '"');
-                    column++;
+                    ungetc(c, stdin);
                     state = STATE_MULTILINE_STRING;
                 }
                 break;
@@ -345,7 +345,8 @@ token_t get_token(void)
                 }
                 else {
                     char_push(&token.value.s, '"');
-                    column++;
+                    char_push(&token.value.s, '"');
+                    ungetc(c, stdin);
                     state = STATE_MULTILINE_STRING;
                 }
                 break;
