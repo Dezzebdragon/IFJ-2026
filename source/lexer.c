@@ -36,7 +36,7 @@ void str_init(string_t *str)
     str->data = malloc(STRING_INIT_SIZE);
     if(str->data == NULL) {
         fprintf(stderr, "Error: Memory allocation failed in str_init\n");
-        exit(EXIT_FAILURE);
+        exit(EXIT_FAILURE); // TODO: handle exit codes
     }
     str->length = 0;
     str->allocated = STRING_INIT_SIZE;
@@ -44,13 +44,16 @@ void str_init(string_t *str)
 }
 
 void char_push(string_t *str, char c){
+    if(str->data == NULL) {
+        str_init(str);
+    }
     if(str->length + 1 >= str->allocated){
         size_t new_size = str->allocated * 2;
         char *tmp = realloc(str->data, new_size);
         if(tmp == NULL){
             fprintf(stderr, "Error: Memory allocation failed in char_push\n");
             free(str->data);
-            exit(EXIT_FAILURE);
+            exit(EXIT_FAILURE); // TODO: handle exit codes
         }
         str->data = tmp;
         str->allocated = new_size;
@@ -170,6 +173,10 @@ token_t get_token(void)
                         column++;
                         state = STATE_OR;
                         break;
+                    case '"':
+                        column++;
+                        state = STATE_QUOTE;
+                        break;
 
                 }
                 break;
@@ -187,6 +194,7 @@ token_t get_token(void)
                     fill_token(&token, TOK_L_PARENTH, line, column, block);
                     return token;
                 }
+                break;
             case STATE_EQL:
                 if(c == '=') {
                     column++;
@@ -199,19 +207,22 @@ token_t get_token(void)
                     return token;
                 }
                 // state returns to DEFAULT by calling function again 
+                break;
             case STATE_AND:
                 if(c == '&') {
                     column++;
-                    fill_token(&token, TOK_AND_2, line, column, block);
+                    fill_token(&token, TOK_AND, line, column, block);
                     return token;
                 }
                 else {
-                    ungetc(c, stdin);
-                    fill_token(&token, TOK_AND_1, line, column, block);
-                    return token;
+                    //ungetc(c, stdin);
+                    fprintf(stderr, "Error: Invalid token '&' at line %u, column %u\n", line, column);
+                    exit(EXIT_FAILURE); // TODO: handle exit codes
+
                 }
+                break;
             case STATE_OR:
-                if(c == '&') {
+                if(c == '|') {
                     column++;
                     fill_token(&token, TOK_OR_2, line, column, block);
                     return token;
@@ -221,6 +232,124 @@ token_t get_token(void)
                     fill_token(&token, TOK_OR_1, line, column, block);
                     return token;
                 }
+                break;
+            case STATE_QUOTE:
+                if(c == '"') {
+                    column++;
+                    state = STATE_QUOTE_2;
+                }
+                else if(c == '\\') {
+                    column++;
+                    state = STATE_ESCAPE;
+                }
+                else if(c == '\n') {
+                    fprintf(stderr, "Error: Unterminated string literal at line %u, column %u\n", line, column);
+                    exit(EXIT_FAILURE); // TODO: handle exit codes
+                }
+                else {
+                    char_push(&token.value.s, (char)c);
+                    column++;
+                    state = STATE_INSIDE_STRING;
+                }
+                break;
+            case STATE_ESCAPE:
+                if (c == 'n') {
+                    char_push(&token.value.s, '\n');
+                }
+                else if (c == 't') {
+                    char_push(&token.value.s, '\t');
+                }
+                else if (c == '\\') {
+                    char_push(&token.value.s, '\\');
+                }
+                else if(c == 'r') {
+                    char_push(&token.value.s, '\r');
+                }
+                else if(c == '"') {
+                    char_push(&token.value.s, '"');
+                }
+                else {
+                    fprintf(stderr, "Error: Invalid escape sequence '\\%c' at line %u, column %u\n", c, line, column);
+                    exit(EXIT_FAILURE); // TODO: handle exit codes
+                }
+                column++;
+                state = STATE_INSIDE_STRING;
+                break;
+            case STATE_QUOTE_2:
+                if(c == '"') {
+                    column++;
+                    state = STATE_MULTILINE_STRING;
+                }
+                else
+                {
+                    fill_token(&token, TOK_STRING_LIT, line, column, block);
+                    //char_push(&token.value.s, '\0');
+                    ungetc(c, stdin);
+                    return token;
+                }
+                break;
+            case STATE_INSIDE_STRING:
+                if(c == '"') {
+                    column++;
+                    //char_push(&token.value.s, '\0');
+                    fill_token(&token, TOK_STRING_LIT, line, column, block);
+                    return token;
+                }
+                
+                    else if(c == '\\') {
+                        column++;
+                        state = STATE_ESCAPE;
+                    }
+                    else if(c == '\n') {
+                        fprintf(stderr, "Error: Unterminated string literal at line %u, column %u\n", line, column);
+                        exit(EXIT_FAILURE); // TODO: handle exit codes
+                    }
+                    else if(c == '"') {
+                        column++;
+                        fill_token(&token, TOK_STRING_LIT, line, column, block);
+                        return token;
+                    }
+                    else {
+                        char_push(&token.value.s, (char)c);
+                        column++;
+                    }
+                break;
+            case STATE_MULTILINE_STRING:
+                if(c == '"') {
+                    column++;
+                    state = STATE_MULTILINE_STRING_END_1;
+                }
+                else {
+                    char_push(&token.value.s, (char)c);
+                    column++;
+                    //state = STATE_MULTILINE_STRING;
+                }
+                break;
+            case STATE_MULTILINE_STRING_END_1:
+                if(c == '"') {
+                    column++;
+                    state = STATE_MULTILINE_STRING_END_2;
+                }
+                else {
+                    char_push(&token.value.s, '"');
+                    column++;
+                    state = STATE_MULTILINE_STRING;
+                }
+                break;
+            case STATE_MULTILINE_STRING_END_2:
+                if(c == '"') {
+                    column++;
+                    //char_push(&token.value.s, '\0');
+                    fill_token(&token, TOK_STRING_LIT, line, column, block);
+                    return token;
+                }
+                else {
+                    char_push(&token.value.s, '"');
+                    column++;
+                    state = STATE_MULTILINE_STRING;
+                }
+                break;
+
 
         }
     }

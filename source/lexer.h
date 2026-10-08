@@ -9,6 +9,13 @@ typedef enum {
     STATE_AND,
     STATE_OR,
     STATE_L_PARENTH,
+    STATE_QUOTE,
+    STATE_ESCAPE,
+    STATE_INSIDE_STRING,
+    STATE_QUOTE_2,
+    STATE_MULTILINE_STRING,
+    STATE_MULTILINE_STRING_END_1,
+    STATE_MULTILINE_STRING_END_2,
 
 } state_t; // mealy finite state machine
 
@@ -23,8 +30,8 @@ typedef enum {
     TOK_EQUALS, // '=='
     TOK_COLON, // ':'
     TOK_SEMICOLON, // ';'
-    TOK_AND_1, // '&'
-    TOK_AND_2, // '&&'
+    //TOK_AND_1, // '&'
+    TOK_AND, // '&&'
     TOK_OR_1, // '|'
     TOK_OR_2, // '||'
     TOK_STAR, // '*'
