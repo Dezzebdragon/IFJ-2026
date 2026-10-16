@@ -155,6 +155,10 @@ token_t get_token(void)
                         column++;
                         fill_token(&token, TOK_STAR, line, column, block);
                         return token;
+                    case '-':
+                        column++;
+                        fill_token(&token, TOK_MINUS, line, column, block);
+                        return token;
 
                     // potentially double character tokes -- first part
                     case '(':
@@ -178,11 +182,114 @@ token_t get_token(void)
                         state = STATE_QUOTE;
                         str_init(&token.value.s);
                         break;
-
+                    case '<':
+                        column++;
+                        state = STATE_LESS;
+                        break;
+                    case '>':
+                        column++;
+                        state = STATE_GREATER;
+                        break;
+                    case '!':
+                        column++;
+                        state = STATE_NOT;
+                        break;
+                    case '+':
+                        column++;
+                        state = STATE_PLUS;
+                        break;
+                    case '/':
+                        column++;
+                        state = STATE_DIVIDE;
+                        break;
                 }
                 break;
 
             // potentially double character tokes -- second part
+            case STATE_DIVIDE:
+                if(c == '/') {
+                    column++;
+                    state = STATE_INSIDE_LINE_COMMENT;
+                }
+                else if(c == '*') {
+                    column++;
+                    state = STATE_INSIDE_BLOCK_COMMENT;
+                }
+                else {
+                    ungetc(c, stdin);
+                    fill_token(&token, TOK_DIV, line, column, block);
+                    return token;
+                }
+                break;
+            case STATE_INSIDE_LINE_COMMENT:
+                if(c == '\n') {
+                    column++;
+                    fill_token(&token, TOK_EOL, line, column, block);
+                    column = 0;
+                    block = 0;
+                    line++;
+                    return token;
+                }
+                else {
+                    column++;
+                }
+                break;
+            case STATE_INSIDE_BLOCK_COMMENT:
+                break;
+            // TODO: handle nested block comments
+            case STATE_PLUS:
+                if(c == '+') {
+                    column++;
+                    fill_token(&token, TOK_CONCAT, line, column, block);
+                    return token;
+                }
+                else {
+                    ungetc(c, stdin);
+                    fill_token(&token, TOK_PLUS, line, column, block);
+                    return token;
+                }
+                break;
+            case STATE_NOT:
+                if(c == '=') {
+                    column++;
+                    fill_token(&token, TOK_NOT_EQ, line, column, block);
+                    return token;
+                }
+                else {
+                    ungetc(c, stdin);
+                    fill_token(&token, TOK_NOT, line, column, block);
+                    return token;
+                }
+                break;
+            case STATE_LESS:
+                if(c == '=') {
+                    column++;
+                    fill_token(&token, TOK_LESS_EQ, line, column, block);
+                    return token;
+                }
+                else if(c == '-') {
+                    column++;
+                    fill_token(&token, TOK_LEFT_ARROW, line, column, block);
+                    return token;
+                }
+                else {
+                    ungetc(c, stdin);
+                    fill_token(&token, TOK_LESS, line, column, block);
+                    return token;
+                }
+                break;
+            case STATE_GREATER:
+                if(c == '=') {
+                    column++;
+                    fill_token(&token, TOK_GREATER_EQ, line, column, block);
+                    return token;
+                }
+                else {
+                    ungetc(c, stdin);
+                    fill_token(&token, TOK_GREATER, line, column, block);
+                    return token;
+                }
+                break;  
             case STATE_L_PARENTH:
                 if(c == ')') {
                     column++;

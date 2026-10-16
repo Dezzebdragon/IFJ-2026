@@ -16,6 +16,13 @@ typedef enum {
     STATE_MULTILINE_STRING,
     STATE_MULTILINE_STRING_END_1,
     STATE_MULTILINE_STRING_END_2,
+    STATE_LESS,
+    STATE_GREATER,
+    STATE_NOT,
+    STATE_PLUS,
+    STATE_DIVIDE,
+    STATE_INSIDE_LINE_COMMENT,
+    STATE_INSIDE_BLOCK_COMMENT,
 
 } state_t; // mealy finite state machine
 
@@ -36,6 +43,17 @@ typedef enum {
     TOK_OR_2, // '||'
     TOK_STAR, // '*'
     TOK_UNIT, // '()'
+    TOK_LESS, // '<'
+    TOK_GREATER, // '>'
+    TOK_LESS_EQ, // '<='
+    TOK_GREATER_EQ, // '>='
+    TOK_NOT, // '!'
+    TOK_NOT_EQ, // '!='
+    TOK_LEFT_ARROW, // '<-'
+    TOK_PLUS, // '+'
+    TOK_CONCAT, // '++'
+    TOK_MINUS, // '-'
+    TOK_DIV, // '/'
 
     TOK_ID, // my_variable
     TOK_STRING_LIT, // "ahoj\n"
