@@ -3,6 +3,7 @@
 #include "stdio.h"
 #include "stdlib.h"
 #include "stdbool.h"
+#include "ctype.h"
 
 #define STRING_INIT_SIZE 10
 
@@ -103,6 +104,12 @@ token_t get_token(void)
         c = getchar();
         switch(state) {
             case STATE_DEFAULT:
+                if(isalpha(c) || c == '_') {
+                    char_push(&token.value.s, (char)c);
+                    column++;
+                    state = STATE_INSIDE_ID;
+                    break;
+                }
                 switch (c) {
                     case EOF:
                         fill_token(&token, TOK_EOF, line, column, block);
@@ -204,8 +211,29 @@ token_t get_token(void)
                         break;
                 }
                 break;
-
+            default:
+                fprintf(stderr, "Error: Unknown character '%c' at line %u, column %u\n", c, line, column);
+                exit(EXIT_FAILURE); // TODO: handle exit codes
+                //TODO: handle the rest of the unknown characters and states
+            //break;
             // potentially double character tokes -- second part
+            case STATE_INSIDE_ID:
+                if(isalnum(c) || c == '_') {
+                    char_push(&token.value.s, (char)c);
+                    column++;
+                }
+                else {
+                    ungetc(c, stdin);
+                    if(token.value.s.length == 1 && token.value.s.data[0] == '_') {
+                        fill_token(&token, TOK_UNDERSCORE, line, column, block);
+                        return token;
+                    } 
+                    else {
+                        fill_token(&token, TOK_ID, line, column, block);
+                        return token;
+                    }
+                }
+                break;
             case STATE_DIVIDE:
                 if(c == '/') {
                     column++;
@@ -230,12 +258,30 @@ token_t get_token(void)
                     line++;
                     return token;
                 }
+                else if(c == EOF) {
+                    fill_token(&token, TOK_EOF, line, column, block);
+                    return token;
+                }
                 else {
                     column++;
                 }
                 break;
             case STATE_INSIDE_BLOCK_COMMENT:
-                break;
+                if(c == '*') {
+                    column++;
+                    //state = STATE_BLOCK_COMMENT_STAR;
+                }
+                else if(c == '\n') {
+                    line++;
+                    column = 0;
+                }
+                
+                else if(c == EOF) {
+                    fprintf(stderr, "Error: Unterminated block comment at line %u, column %u\n", line, column);
+                    exit(EXIT_FAILURE); // TODO: handle exit codes
+                }
+    
+            break;
             // TODO: handle nested block comments
             case STATE_PLUS:
                 if(c == '+') {
@@ -350,7 +396,7 @@ token_t get_token(void)
                     column++;
                     state = STATE_ESCAPE;
                 }
-                else if(c == '\n') {
+                else if(c == '\n' || c == EOF) {
                     fprintf(stderr, "Error: Unterminated string literal at line %u, column %u\n", line, column);
                     exit(EXIT_FAILURE); // TODO: handle exit codes
                 }
@@ -375,6 +421,10 @@ token_t get_token(void)
                 }
                 else if(c == '"') {
                     char_push(&token.value.s, '"');
+                }
+                else if(c == EOF) {
+                    fprintf(stderr, "Error: Unterminated string literal at line %u, column %u\n", line, column);
+                    exit(EXIT_FAILURE); // TODO: handle exit codes
                 }
                 else {
                     fprintf(stderr, "Error: Invalid escape sequence '\\%c' at line %u, column %u\n", c, line, column);
@@ -407,7 +457,7 @@ token_t get_token(void)
                         column++;
                         state = STATE_ESCAPE;
                     }
-                    else if(c == '\n') {
+                    else if(c == '\n' || c == EOF) {
                         fprintf(stderr, "Error: Unterminated string literal at line %u, column %u\n", line, column);
                         exit(EXIT_FAILURE); // TODO: handle exit codes
                     }
@@ -426,6 +476,10 @@ token_t get_token(void)
                     line++;
                     column = 0;
                 }
+                else if(c == EOF) {
+                    fprintf(stderr, "Error: Unterminated multiline string at line %u, column %u\n", line, column);
+                    exit(EXIT_FAILURE); // TODO: handle exit codes
+                }
                 else {
                     char_push(&token.value.s, (char)c);
                     column++;
@@ -436,6 +490,10 @@ token_t get_token(void)
                 if(c == '"') {
                     column++;
                     state = STATE_MULTILINE_STRING_END_2;
+                }
+                else if(c == EOF) {
+                    fprintf(stderr, "Error: Unterminated multiline string at line %u, column %u\n", line, column);
+                    exit(EXIT_FAILURE); // TODO: handle exit codes
                 }
                 else {
                     char_push(&token.value.s, '"');
@@ -449,6 +507,10 @@ token_t get_token(void)
                     //char_push(&token.value.s, '\0');
                     fill_token(&token, TOK_STRING_LIT, line, column, block);
                     return token;
+                }
+                else if(c == EOF) {
+                    fprintf(stderr, "Error: Unterminated multiline string at line %u, column %u\n", line, column);
+                    exit(EXIT_FAILURE); // TODO: handle exit codes
                 }
                 else {
                     char_push(&token.value.s, '"');
