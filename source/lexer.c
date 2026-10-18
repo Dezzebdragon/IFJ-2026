@@ -103,6 +103,8 @@ token_t get_token(void)
     while(1) {
         c = getchar();
         switch(state) {
+
+            // Outside token
             case STATE_DEFAULT:
                 if(isalpha(c) || c == '_') {
                     char_push(&token.value.s, (char)c);
@@ -110,7 +112,20 @@ token_t get_token(void)
                     state = STATE_INSIDE_ID;
                     break;
                 }
+                if(isdigit(c)) {
+                    column++;
+                    if(c == '0') {
+                        state = STATE_ZERO;
+                    }
+                    else {
+                        char_push(&token.value.s, (char)c);
+                        state = STATE_INT;
+                    }
+                    break;
+                }
                 switch (c) {
+
+                    // whitespace and special characters
                     case EOF:
                         fill_token(&token, TOK_EOF, line, column, block);
                         return token;
@@ -118,7 +133,16 @@ token_t get_token(void)
                         if(column == block && !inside_parenth) // spaces at the beginning of the line -- block indentation 
                             block++;
                         column++;
-                        // remain in DEFAULT state
+                        break;
+                    case '\t':
+                        column++;
+                        if(column == 1) {
+                            fill_token(&token, TOK_ERROR, line, column, block);
+                            token.value.i = 1;
+                            fprintf(stderr, "Error: TAB as first character at line %u, column %u\n", line, column);
+                            return token;
+                            // TODO TAB in empty line not error?
+                        } 
                         break;
                     case '\n':
                         if(inside_parenth) {
@@ -216,7 +240,10 @@ token_t get_token(void)
                 exit(EXIT_FAILURE); // TODO: handle exit codes
                 //TODO: handle the rest of the unknown characters and states
             //break;
-            // potentially double character tokes -- second part
+
+            // Inside token
+
+            // ID
             case STATE_INSIDE_ID:
                 if(isalnum(c) || c == '_') {
                     char_push(&token.value.s, (char)c);
@@ -234,6 +261,8 @@ token_t get_token(void)
                     }
                 }
                 break;
+
+            // Comments
             case STATE_DIVIDE:
                 if(c == '/') {
                     column++;
@@ -283,6 +312,72 @@ token_t get_token(void)
     
             break;
             // TODO: handle nested block comments
+
+            // Number literals
+            case STATE_ZERO:
+                if(isdigit(c)) {
+                    column++;
+                    fprintf(stderr, "Error: Nonzero literal starting with zero at line %u, column %u\n", line, column);
+                    fill_token(&token, TOK_ERROR, line, column, block);
+                    token.value.i = 1;
+                    return token;
+                }
+                else if(isalpha(c) || c == '_') {
+                    column++;
+                    fprintf(stderr, "Error: ID starting with zero at line %u, column %u\n", line, column);
+                    fill_token(&token, TOK_ERROR, line, column, block);
+                    token.value.i = 1;
+                    return token;
+                }
+                else {
+                    ungetc(c, stdin);
+                    fill_token(&token, TOK_INT_LIT, line, column, block);
+                    token.value.i = 0;
+                    return token;
+                }
+            case STATE_INT:
+                if(isdigit(c)) {
+                    column++;
+                    char_push(&token.value.s, (char)c);
+                }
+                else if(c == '_') {
+                    column++;
+                    c = getchar();
+                    if(!isdigit(c)) {
+                        column++;
+                        fprintf(stderr, "Error: Underscore not between numbers at line %u, column %u\n", line, column);
+                        free(token.value.s.data);
+                        fill_token(&token, TOK_ERROR, line, column, block);
+                        token.value.i = 1;
+                        return token;
+                    }
+                    else {
+                        ungetc(c, stdin);
+                    }
+                }
+                else if (c == '.' || c == 'e' || c == 'e') {
+                    column++;
+                    // TODO
+                }
+                else if (isalpha(c)) {
+                    column++;
+                    fprintf(stderr, "Error: ID starting with number at line %u, column %u\n", line, column);
+                    free(token.value.s.data);
+                    fill_token(&token, TOK_ERROR, line, column, block);
+                    token.value.i = 1;
+                    return token;
+                }
+                else {
+                    ungetc(c, stdin);
+                    int tmp = atoi(token.value.s.data);
+                    free(token.value.s.data);
+                    fill_token(&token, TOK_INT_LIT, line, column, block);
+                    token.value.i = tmp;
+                    return token;
+                }
+                break;
+
+            // potentially double character tokes -- second part
             case STATE_PLUS:
                 if(c == '+') {
                     column++;
@@ -387,6 +482,8 @@ token_t get_token(void)
                     return token;
                 }
                 break;
+
+            // string literals
             case STATE_QUOTE:
                 if(c == '"') {
                     column++;

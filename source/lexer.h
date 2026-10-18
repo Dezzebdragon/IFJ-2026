@@ -26,10 +26,13 @@ typedef enum {
     STATE_INSIDE_ID,
     //STATE_BLOCK_COMMENT_SLASH,
     //STATE_BLOCK_COMMENT_STAR,
+    STATE_ZERO,
+    STATE_INT,
 
 } state_t; // mealy finite state machine
 
 typedef enum {
+    TOK_ERROR,
     TOK_EOF,
     TOK_EOL, // '\n'
     TOK_L_PARENTH, // '('
@@ -62,6 +65,9 @@ typedef enum {
 
     TOK_ID, // my_variable
     TOK_STRING_LIT, // "ahoj\n"
+
+    TOK_INT_LIT, // 123
+    TOK_DOUBLE_LIT, // 123e-45
     
 } tok_name_t;
 
@@ -97,7 +103,7 @@ typedef struct {
 } string_t;
 
 typedef union {
-    long i;
+    int i;
     double d;
     string_t s;
     keyword_t k;
