@@ -28,6 +28,13 @@ typedef enum {
     //STATE_BLOCK_COMMENT_STAR,
     STATE_ZERO,
     STATE_INT,
+    STATE_INT_US,
+    STATE_FRACT,
+    STATE_FRACT_US,
+    STATE_EXP,
+    STATE_EXP_US,
+    STATE_EXP_SIGN,
+    STATE_DOT,
 
 } state_t; // mealy finite state machine
 
