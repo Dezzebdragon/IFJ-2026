@@ -1,6 +1,10 @@
 #include "symtable.h"
 
-
+/*
+@brief returns height of the node
+@param pointer onto node
+@return height of the node
+*/
 static int node_height(tnode *node){
     if(node == NULL){
         return 0;
@@ -8,7 +12,11 @@ static int node_height(tnode *node){
         return node->height;
     }
 }
-
+/*
+@brief counts height of the tree
+@param pointer onto node
+@return void
+*/
 static void update_height(tnode *node){
     int max = 0;
     if(node_height(node->lPtr) >= node_height(node->rPtr)){
@@ -18,7 +26,13 @@ static void update_height(tnode *node){
     }
     node->height = max + 1;
 }
-
+/*
+@brief helper function for rotations, decides whitch side is deeper
+@param pointer onto node
+return int (case of left is deeper returns - value),
+ (case of right is deeper returns + value)
+  elsewhere returns 0
+  */
 static int balance_factor(tnode *node){
     if(node == NULL){
         return 0;
@@ -26,7 +40,9 @@ static int balance_factor(tnode *node){
         return node_height(node->lPtr) - node_height(node->rPtr);
     }
 }
-
+/*
+@brief helper function for right rotation of the sym tree
+*/
 static tnode* right_rotate(tnode *y){
     tnode *x = y->lPtr;
     y->lPtr = x->rPtr;
@@ -36,7 +52,9 @@ static tnode* right_rotate(tnode *y){
     update_height(x);
     return x;
 }
-
+/*
+@brief helper function for left rotation of the sym tree
+*/
 static tnode* left_rotate(tnode *y){
     tnode *x = y->rPtr;
     y->rPtr = x->lPtr;
@@ -46,7 +64,9 @@ static tnode* left_rotate(tnode *y){
     update_height(x);
     return x;
 }
-
+/*
+@brief does rotation in caso of disbalance sides of the sym tree
+*/
 static tnode* balancer(tnode *rootPtr){
     update_height(rootPtr);
     if(balance_factor(rootPtr) > 1){
@@ -69,10 +89,10 @@ static tnode* balancer(tnode *rootPtr){
 }
 
 //Stack
+// TO DO write this fction
 static bool stack_is_empty(tstack *s);
 
-/// @brief creates new empty vv BVS (BST)
-/// @param rootPtr 
+//creates new empty vv BVS (BST)
 void sym_tree_init(tnode **rootPtr){
     *rootPtr = NULL;
 }
@@ -147,25 +167,71 @@ void sym_tree_dispose(tnode **rootPtr){
 
 // Stack
 bool stack_is_empty(tstack *s){
-
+    if(s->top < 0){
+        return true;
+    } else{
+        return false;
+    }
 }
 
 void stack_init(tstack *s){
+    tnode *root;
+    sym_tree_init(&root);
+    
+    s->data_arr[0] = root;
     s->top = 0;
-    // s->data_arr[s->top] = sym_tree_init();
+}
+
+void stack_push(tstack* s){
+    if((s->top+1) >= SMAX){
+        // call Error function
+        return;
+    }
+    s->top++;
+    tnode *root;
+    sym_tree_init(&root);
+    s->data_arr[s->top] = root;
 }
 
 void stack_dispose(tstack *s){
+    tnode *top_root;
 
-}
-void stack_push(tstack* s){
-
+    while (stack_is_empty(s) != true){
+        top_root = s->data_arr[s->top];
+        sym_tree_dispose(&top_root);
+        s->data_arr[s->top] = NULL;
+        s->top--;
+    }
 }
 
 void stack_pop(tstack *s){
-
+    if((s->top) <= 0){
+            // call Error function
+            return;
+        }
+        tnode *top_root = s->data_arr[s->top];
+        sym_tree_dispose(&top_root);
+        s->data_arr[s->top] = NULL;
+        s->top--;
 }
 
 tnode** stack_top(tstack *s){
+    return &(s->data_arr[s->top]);
+}
 
+tdata* stack_search(tstack *s, char *k){
+    tnode *top_root;
+    tdata *current_data;
+    int depth = s->top; // depth in the code (v ako odseku sme)
+
+    while (depth >= 0){
+        top_root = s->data_arr[depth];
+        
+        current_data = sym_tree_search(top_root, k);
+        if(current_data != NULL){
+            return current_data;
+        }
+        depth--;
+    }
+    return NULL;
 }
