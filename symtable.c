@@ -119,8 +119,12 @@ tnode* sym_create_node(char *k, tdata d){
     if(newPtr == NULL) {
         return NULL; // error
     }
+    newPtr->key = malloc(sizeof(char) * (strlen(k) + 1));
+    if(newPtr->key == NULL) {
+        return NULL; // error
+    }
+    strcpy(newPtr->key, k);
     newPtr->data = d;
-    newPtr->key = k;
     newPtr->height = 1;
     newPtr->lPtr = NULL;
     newPtr->rPtr = NULL;
@@ -147,7 +151,9 @@ tnode* sym_insert(tnode *rootPtr, char *k, tdata d){
 }
 
 tnode* sym_tree_min(tnode *rootPtr){
-    if(rootPtr->lPtr == NULL){
+    if(rootPtr == NULL){
+        return NULL;
+    } else if(rootPtr->lPtr == NULL){
         return rootPtr;
     } else{
         return sym_tree_min(rootPtr->lPtr);
@@ -156,10 +162,12 @@ tnode* sym_tree_min(tnode *rootPtr){
 
 void sym_tree_dispose(tnode **rootPtr){
     if(*rootPtr == NULL){
+
         } else {
             tnode *node = *rootPtr; // for better readability
             sym_tree_dispose(&node->lPtr);
             sym_tree_dispose(&node->rPtr);
+            free(node->key);
             free(node);
     *rootPtr = NULL;  
         }
@@ -167,7 +175,7 @@ void sym_tree_dispose(tnode **rootPtr){
 
 // Stack
 bool stack_is_empty(tstack *s){
-    if(s->top < 0){
+    if(s->topElem == NULL){
         return true;
     } else{
         return false;
@@ -175,63 +183,66 @@ bool stack_is_empty(tstack *s){
 }
 
 void stack_init(tstack *s){
-    tnode *root;
-    sym_tree_init(&root);
-    
-    s->data_arr[0] = root;
-    s->top = 0;
+    s->topElem = NULL;
 }
 
 void stack_push(tstack* s){
-    if((s->top+1) >= SMAX){
-        // call Error function
-        return;
-    }
-    s->top++;
     tnode *root;
     sym_tree_init(&root);
-    s->data_arr[s->top] = root;
+    
+    tstackelem *newElem = malloc(sizeof(tstackelem));
+    if(newElem == NULL) {
+        return; // error
+    }
+    newElem->stack_elem_data = root;
+    newElem->nextElem = s->topElem;
+    s->topElem = newElem;
 }
 
 void stack_dispose(tstack *s){
-    tnode *top_root;
-
     while (stack_is_empty(s) != true){
-        top_root = s->data_arr[s->top];
+        tstackelem *popStackElem = s->topElem;
+        tnode *top_root = popStackElem->stack_elem_data;
         sym_tree_dispose(&top_root);
-        s->data_arr[s->top] = NULL;
-        s->top--;
+        s->topElem = popStackElem->nextElem;
+        free(popStackElem);
     }
 }
 
 void stack_pop(tstack *s){
-    if((s->top) <= 0){
+    if(s->topElem == NULL){
             // call Error function
+            fprintf(stderr, "Stack is either empty or there only one element in it. \n");
             return;
         }
-        tnode *top_root = s->data_arr[s->top];
+        tstackelem *popStackElem = s->topElem;
+        tnode *top_root = popStackElem->stack_elem_data;
         sym_tree_dispose(&top_root);
-        s->data_arr[s->top] = NULL;
-        s->top--;
+        s->topElem = popStackElem->nextElem;
+        free(popStackElem);
 }
 
 tnode** stack_top(tstack *s){
-    return &(s->data_arr[s->top]);
+    if(stack_is_empty(s) == false){
+        return &(s->topElem->stack_elem_data);
+    }
+    fprintf(stderr, "Stack is empty ! \n");
+    return NULL;
 }
 
 tdata* stack_search(tstack *s, char *k){
     tnode *top_root;
     tdata *current_data;
-    int depth = s->top; // depth in the code (v ako odseku sme)
+    tstackelem *current_stack_elem = s->topElem;
 
-    while (depth >= 0){
-        top_root = s->data_arr[depth];
+    while (current_stack_elem != NULL){
+        top_root = current_stack_elem->stack_elem_data;
         
         current_data = sym_tree_search(top_root, k);
         if(current_data != NULL){
             return current_data;
         }
-        depth--;
+        current_stack_elem = current_stack_elem->nextElem;
     }
     return NULL;
 }

@@ -64,13 +64,18 @@ tnode* sym_insert(tnode *rootPtr, char *k, tdata d);
 tnode* sym_tree_min(tnode *rootPtr);
 
 //                      STACK
-#define SMAX 15 
+
+typedef struct TStackElem
+{
+    tnode *stack_elem_data;
+    struct TStackElem *nextElem;
+} tstackelem;
 
 typedef struct TStack
 {
-    tnode *data_arr[SMAX];
-    int top; // index of the top element
+    tstackelem *topElem;
 } tstack;
+
 
 /*
 @brief inicializes an empty stack
@@ -112,7 +117,6 @@ tnode** stack_top(tstack *s);
 */
 tdata* stack_search(tstack *s, char *k);
 
-// TO DO stack should be able to realock itshelf / change from pseudo dynamic to dynamic trough pointers
 // TO DO code review
 // TO DO comments review
 // TO DO tests
