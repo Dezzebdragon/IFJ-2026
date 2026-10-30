@@ -68,6 +68,7 @@ typedef enum {
     TOK_MINUS, // '-'
     TOK_DIV, // '/'
     TOK_UNDERSCORE, // '_'
+    TOK_DOT_STAR, // '.*' (import ifj26.*)
     
 
     TOK_ID, // my_variable

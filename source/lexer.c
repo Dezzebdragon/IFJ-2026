@@ -115,7 +115,7 @@ token_t get_token(void)
                     break;
                 }
             
-            // Numbe literals
+            // Number literals
                 if(isdigit(c)) {
                     if(c == '0') {
                         state = STATE_ZERO;
@@ -373,6 +373,11 @@ token_t get_token(void)
                 if(isdigit(c)) {
                     char_push(&token.value.s, (char)c);
                     state = STATE_FRACT;
+                }
+                else if(c == '*') {
+                    free(token.value.s.data);
+                    fill_token(&token, TOK_DOT_STAR, line, column, block);
+                    return token;
                 }
                 else {
                     fprintf(stderr, "Error: '.' not before digit at line %u, column %u\n", line, column);

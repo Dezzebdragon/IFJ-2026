@@ -34,6 +34,7 @@ static const char *tok_name(tok_name_t tok)
         "TOK_MINUS",
         "TOK_DIV",
         "TOK_UNDERSCORE",
+        "TOK_DOT_STAR",
         "TOK_ID",
         "TOK_STRING_LIT",
         "TOK_INT_LIT",
