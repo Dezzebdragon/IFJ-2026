@@ -73,6 +73,7 @@ typedef enum {
 
     TOK_ID, // my_variable
     TOK_STRING_LIT, // "ahoj\n"
+    TOK_KEYWORD, // "if"
 
     TOK_INT_LIT, // 123
     TOK_DOUBLE_LIT, // 123e-45

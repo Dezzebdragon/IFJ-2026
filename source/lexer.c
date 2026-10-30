@@ -4,10 +4,12 @@
 #include "stdlib.h"
 #include "stdbool.h"
 #include "ctype.h"
+#include "string.h"
 
 #define STRING_INIT_SIZE 10
 
-const char *const tok_names[] = {
+#define KEYWORD_COUNT 22
+const char *const keyword_names[KEYWORD_COUNT] = {
   [DEF] = "def",
   [DO] = "do",
   [DOUBLE] = "Double",
@@ -243,6 +245,15 @@ token_t get_token(void)
                         return token;
                     } 
                     else {
+                        for(unsigned keyw_idx = 0; keyw_idx < KEYWORD_COUNT; keyw_idx++) {
+                            if(strcmp(token.value.s.data, keyword_names[keyw_idx]) == 0) {
+                                free(token.value.s.data);
+                                fill_token(&token, TOK_KEYWORD, line, column, block);
+                                token.value.k = keyw_idx;
+                                return token;
+                            }
+                        }
+
                         fill_token(&token, TOK_ID, line, column, block);
                         return token;
                     }

@@ -37,6 +37,7 @@ static const char *tok_name(tok_name_t tok)
         "TOK_DOT_STAR",
         "TOK_ID",
         "TOK_STRING_LIT",
+        "TOK_KEYWORD",
         "TOK_INT_LIT",
         "TOK_DOUBLE_LIT"
     };
@@ -57,8 +58,12 @@ int main(void)
         token = get_token();
 
         printf("name: %s line: %d column: %d block: %d | ", tok_name(token.name), token.line, token.column, token.block);
+
         if(token.name == TOK_INT_LIT) printf("int value: %d\n", token.value.i);
         else if(token.name == TOK_DOUBLE_LIT) printf("double value: %f\n", token.value.d);
+        else if(token.name == TOK_KEYWORD) printf("keyword: %d\n", token.value.k);
+        else if(token.name == TOK_ID) printf("%s\n", token.value.s.data);
+
         else printf("\n");
 
         delete_token(&token);
