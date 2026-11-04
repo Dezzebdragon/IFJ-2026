@@ -108,7 +108,7 @@ typedef enum {
 typedef struct {
     char *data;
     size_t length;
-    size_t allocated;
+    size_t allocated; //co to kurwa????
 } string_t;
 
 typedef union {

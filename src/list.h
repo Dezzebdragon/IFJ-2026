@@ -3,6 +3,8 @@ Project: Implementace překladače imperativního jazyka IFJ26.
 Varianta: vv-BVS
 Author: Daniel Christopher Vuckan (xvuckad00)
 */
+#ifndef LIST_H
+#define LIST_H
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -101,6 +103,12 @@ void dll_next(dll_t *l);
 void dll_last(dll_t *l);
 
 /**
+ * @brief  active element of list moves to previous element in list
+ * @param  l list to set active pointer to first position 
+ */
+void dll_prev(dll_t *l);
+
+/**
  * @brief  answers if provided list is initialized 
  * @param  l dll list
  * @return returns true if list is active(initialized)
@@ -127,3 +135,5 @@ token_t dll_get_first(dll_t *l);
  * @param  t data to be writen into element 
  */
 void dll_set_value(dll_t *l, token_t t);
+
+#endif
