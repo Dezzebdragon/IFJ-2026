@@ -8,7 +8,8 @@
 
 #define STRING_INIT_SIZE 10
 
-const char *const tok_names[] = {
+#define KEYWORD_COUNT 22
+const char *const keyword_names[KEYWORD_COUNT] = {
   [DEF] = "def",
   [DO] = "do",
   [DOUBLE] = "Double",
@@ -94,7 +95,7 @@ token_t get_token(void)
 {
     static unsigned line = 1;
     static unsigned column = 0;
-    static unsigned block = 0;
+    static unsigned block = 1;
     static bool inside_parenth = 0; // flag to skip newline inside parenthesis
     state_t state = STATE_DEFAULT;
     token_t token;
@@ -103,29 +104,58 @@ token_t get_token(void)
     int c;
     while(1) {
         c = getchar();
+        column++;
         switch(state) {
+
+            // Outside token
+
+            // IDs
             case STATE_DEFAULT:
-            if(c == '@') {
-                char_push(&token.value.s, (char)c);
-                column++;
-                state = STATE_INSIDE_ATMAIN;
-                break;
-            }
-            if(isalpha(c) || c == '_') {
+                if(c == '@') {
                     char_push(&token.value.s, (char)c);
-                    column++;
+                    state = STATE_INSIDE_ATMAIN;
+                    break;
+                }
+                if(isalpha(c) || c == '_') {
+                    char_push(&token.value.s, (char)c);
                     state = STATE_INSIDE_ID;
                     break;
                 }
+            
+            // Number literals
+                if(isdigit(c)) {
+                    if(c == '0') {
+                        state = STATE_ZERO;
+                    }
+                    else {
+                        char_push(&token.value.s, (char)c);
+                        state = STATE_INT;
+                    }
+                    break;
+                }
+                if(c == '.') {
+                    char_push(&token.value.s, (char)c);
+                    state = STATE_DOT; // '.', '.*' or Double literal like .5
+                    break;
+                }
                 switch (c) {
+
+                    // whitespace and special characters
                     case EOF:
                         fill_token(&token, TOK_EOF, line, column, block);
                         return token;
                     case ' ':
                         if(column == block && !inside_parenth) // spaces at the beginning of the line -- block indentation 
                             block++;
-                        column++;
-                        // remain in DEFAULT state
+                        break;
+                    case '\t':
+                        if(column == 1) {
+                            fill_token(&token, TOK_ERROR, line, column, block);
+                            token.value.i = 1;
+                            fprintf(stderr, "Error: TAB as first character at line %u, column %u\n", line, column);
+                            return token;
+                            // TODO TAB in empty line not error?
+                        } 
                         break;
                     case '\n':
                         if(inside_parenth) {
@@ -135,7 +165,6 @@ token_t get_token(void)
                             break;
                         }
                         else {
-                            column++;
                             fill_token(&token, TOK_EOL, line, column, block);
                             column = 0;
                             block = 0;
@@ -145,83 +174,61 @@ token_t get_token(void)
                     
                     // single character tokens
                     case ')':
-                        column++;
                         inside_parenth = 0;
                         fill_token(&token, TOK_R_PARENTH, line, column, block);
                         return token;
                     case '[':
-                        column++;
                         fill_token(&token, TOK_L_BRACKET, line, column, block);
                         return token;
                     case ']':
-                        column++;
                         fill_token(&token, TOK_R_BRACKET, line, column, block);
                         return token;
                     case ':':
-                        column++;
                         fill_token(&token, TOK_COLON, line, column, block);
                         return token;
                     case ';':
-                        column++;
                         fill_token(&token, TOK_SEMICOLON, line, column, block);
                         return token;
                     case '*':
-                        column++;
                         fill_token(&token, TOK_STAR, line, column, block);
                         return token;
                     case '-':
-                        column++;
                         fill_token(&token, TOK_MINUS, line, column, block);
                         return token;
                     case ',':
-                        column++;
                         fill_token(&token, TOK_COMMA, line, column, block);
-                        return token;
-                    case '.':
-                        column++;
-                        fill_token(&token, TOK_DOT, line, column, block);
                         return token;
 
                     // potentially double character tokes -- first part
                     case '(':
-                        column++;
                         state = STATE_L_PARENTH;
                         break;
                     case '=':
-                        column++;
                         state = STATE_EQL;
                         break;
                     case '&':
-                        column++;
                         state = STATE_AND;
                         break;
                     case '|':
-                        column++;
                         state = STATE_OR;
                         break;
                     case '"':
-                        column++;
                         state = STATE_QUOTE;
                         str_init(&token.value.s);
                         break;
                     case '<':
-                        column++;
                         state = STATE_LESS;
                         break;
                     case '>':
-                        column++;
                         state = STATE_GREATER;
                         break;
                     case '!':
-                        column++;
                         state = STATE_NOT;
                         break;
                     case '+':
-                        column++;
                         state = STATE_PLUS;
                         break;
                     case '/':
-                        column++;
                         state = STATE_DIVIDE;
                         break;
                 }
@@ -231,33 +238,37 @@ token_t get_token(void)
                 exit(EXIT_FAILURE); // TODO: handle exit codes
                 //TODO: handle the rest of the unknown characters and states
             //break;
-            // potentially double character tokes -- second part
+
+            // Inside token
+
+            // @main
             case STATE_INSIDE_ATMAIN:
                 if(isalpha(c)) {
                     char_push(&token.value.s, (char)c);
-                    column++;
                     break;
                 }
-                else {
-                    ungetc(c, stdin);
-                    if(token.value.s.length == 5 && strcmp(token.value.s.data, "@main") == 0) {
-                        free(token.value.s.data); // free the string memory
-                        token.value.s.data = NULL;
-                        fill_token(&token, TOK_ATMAIN, line, column, block);
-                        return token;
-                    } 
-                    else {
-                        fprintf(stderr, "Error: Invalid @ usage at line %u, column %u\n", line, column);
-                        exit(EXIT_FAILURE); // TODO: handle exit codes
-                    }
-                } 
+                ungetc(c, stdin);
+                column--;
+                if(strcmp(token.value.s.data, "@main") == 0) {
+                    free(token.value.s.data); // the text is not needed anymore
+                    token.value.s.data = NULL;
+                    fill_token(&token, TOK_ATMAIN, line, column, block);
+                    return token;
+                }
+                fprintf(stderr, "Error: Invalid @ usage at line %u, column %u\n", line, column);
+                free(token.value.s.data);
+                fill_token(&token, TOK_ERROR, line, column, block);
+                token.value.i = 1;
+                return token;
+
+            // ID
             case STATE_INSIDE_ID:
                 if(isalnum(c) || c == '_') {
                     char_push(&token.value.s, (char)c);
-                    column++;
                 }
                 else {
                     ungetc(c, stdin);
+                    column--;
                     if(token.value.s.length == 1 && token.value.s.data[0] == '_') {
                         free(token.value.s.data); // free the string memory
                         token.value.s.data = NULL;
@@ -265,7 +276,7 @@ token_t get_token(void)
                         return token;
                     }
                     else if(strcmp(token.value.s.data, "true") == 0) {
-                        free(token.value.s.data); // problem in the union with memory sharing
+                        free(token.value.s.data); // value is a union -- free the string before overwriting it
                         token.value.i = 1;
                         fill_token(&token, TOK_BOOL, line, column, block);
                         return token;
@@ -277,29 +288,38 @@ token_t get_token(void)
                         return token;
                     }
                     else {
+                        for(unsigned keyw_idx = 0; keyw_idx < KEYWORD_COUNT; keyw_idx++) {
+                            if(strcmp(token.value.s.data, keyword_names[keyw_idx]) == 0) {
+                                free(token.value.s.data);
+                                fill_token(&token, TOK_KEYWORD, line, column, block);
+                                token.value.k = keyw_idx;
+                                return token;
+                            }
+                        }
+
                         fill_token(&token, TOK_ID, line, column, block);
                         return token;
                     }
                 }
                 break;
+
+            // Comments
             case STATE_DIVIDE:
                 if(c == '/') {
-                    column++;
                     state = STATE_INSIDE_LINE_COMMENT;
                 }
                 else if(c == '*') {
-                    column++;
                     state = STATE_INSIDE_BLOCK_COMMENT;
                 }
                 else {
                     ungetc(c, stdin);
+                    column--;
                     fill_token(&token, TOK_DIV, line, column, block);
                     return token;
                 }
                 break;
             case STATE_INSIDE_LINE_COMMENT:
                 if(c == '\n') {
-                    column++;
                     fill_token(&token, TOK_EOL, line, column, block);
                     column = 0;
                     block = 0;
@@ -310,13 +330,9 @@ token_t get_token(void)
                     fill_token(&token, TOK_EOF, line, column, block);
                     return token;
                 }
-                else {
-                    column++;
-                }
                 break;
             case STATE_INSIDE_BLOCK_COMMENT:
                 if(c == '*') {
-                    column++;
                     //state = STATE_BLOCK_COMMENT_STAR;
                 }
                 else if(c == '\n') {
@@ -331,67 +347,266 @@ token_t get_token(void)
     
             break;
             // TODO: handle nested block comments
+
+            // Number literals
+            case STATE_ZERO:
+                if(isdigit(c)) {
+                    fprintf(stderr, "Error: Nonzero literal starting with zero at line %u, column %u\n", line, column);
+                    fill_token(&token, TOK_ERROR, line, column, block);
+                    token.value.i = 1;
+                    return token;
+                }
+                else if(c == '.') {
+                    char_push(&token.value.s, '0');
+                    char_push(&token.value.s, (char)c);
+                    state = STATE_DOT;
+                }
+                else if(c == 'e' || c == 'E') {
+                    char_push(&token.value.s, '0');
+                    char_push(&token.value.s, (char)c);
+                    state = STATE_EXP_SIGN;
+                }
+                /* je to v nakem tom dokumentu ze prej hladovy automat takze to ma byt error az pozdejc nekde
+                else if(isalpha(c) || c == '_') {
+                    fprintf(stderr, "Error: ID starting with zero at line %u, column %u\n", line, column);
+                    fill_token(&token, TOK_ERROR, line, column, block);
+                    token.value.i = 1;
+                    return token;
+                } */
+                else {
+                    ungetc(c, stdin);
+                    column--;
+                    fill_token(&token, TOK_INT_LIT, line, column, block);
+                    token.value.i = 0;
+                    return token;
+                }
+                break;
+            case STATE_INT:
+                if(isdigit(c)) {
+                    char_push(&token.value.s, (char)c);
+                }
+                else if(c == '_') {
+                    state = STATE_INT_US;
+                }
+                else if (c == '.') {
+                    char_push(&token.value.s, (char)c);
+                    state = STATE_DOT;
+                }
+                else if(c == 'e' || c == 'E') {
+                    char_push(&token.value.s, (char)c);
+                    state = STATE_EXP_SIGN;
+                }
+                else {
+                    ungetc(c, stdin);
+                    column--;
+                    int tmp = atoi(token.value.s.data);
+                    free(token.value.s.data);
+                    fill_token(&token, TOK_INT_LIT, line, column, block);
+                    token.value.i = tmp;
+                    return token;
+                }
+                break;
+            case STATE_INT_US:
+                if(c == '_') {
+                    // same state
+                }
+                else if(isdigit(c)) {
+                    char_push(&token.value.s, (char)c);
+                    state = STATE_INT;
+
+                }
+                else {
+                    fprintf(stderr, "Error: '_' not between digits at line %u, column %u\n", line, column);
+                    free(token.value.s.data);
+                    fill_token(&token, TOK_ERROR, line, column, block);
+                    token.value.i = 1;
+                    return token;
+                }
+                break;
+            case STATE_DOT:
+                if(isdigit(c)) {
+                    char_push(&token.value.s, (char)c);
+                    state = STATE_FRACT;
+                }
+                else if(c == '*') {
+                    free(token.value.s.data);
+                    fill_token(&token, TOK_DOT_STAR, line, column, block);
+                    return token;
+                }
+                else if(token.value.s.length == 1) {
+                    // lone '.' (member access, e.g. a.b) -- not part of a number
+                    ungetc(c, stdin);
+                    column--;
+                    free(token.value.s.data);
+                    token.value.s.data = NULL;
+                    fill_token(&token, TOK_DOT, line, column, block);
+                    return token;
+                }
+                else {
+                    fprintf(stderr, "Error: '.' not before digit at line %u, column %u\n", line, column);
+                    free(token.value.s.data);
+                    fill_token(&token, TOK_ERROR, line, column, block);
+                    token.value.i = 1;
+                    return token;
+                }
+                break;
+            case STATE_FRACT:
+                if(isdigit(c)) {
+                    char_push(&token.value.s, (char)c);
+                }
+                else if(c == '_') {
+                    state = STATE_FRACT_US;
+                }
+                else if(c == 'e' || c == 'E') {
+                    char_push(&token.value.s, (char)c);
+                    state = STATE_EXP_SIGN;
+                }
+                else {
+                    ungetc(c, stdin);
+                    column--;
+                    char **endptr = NULL;
+                    double tmp = strtod(token.value.s.data, endptr);
+                    free(token.value.s.data);
+                    fill_token(&token, TOK_DOUBLE_LIT, line, column, block);
+                    token.value.d = tmp;
+                    return token;
+                }
+                break;
+            case STATE_FRACT_US:
+                if(c == '_') {
+                    // same state
+                }
+                else if(isdigit(c)) {
+                    char_push(&token.value.s, (char)c);
+                    state = STATE_FRACT;
+
+                }
+                else {
+                    fprintf(stderr, "Error: '_' not between digits at line %u, column %u\n", line, column);
+                    free(token.value.s.data);
+                    fill_token(&token, TOK_ERROR, line, column, block);
+                    token.value.i = 1;
+                    return token;
+                }
+                break;
+            case STATE_EXP_SIGN:
+                if(c == '-') {
+                    char_push(&token.value.s, (char)c);
+                    c = getchar();
+                    column++;
+                }
+                if(isdigit(c)) {
+                    char_push(&token.value.s, (char)c);
+                    state = STATE_EXP;
+                }
+                else {
+                    fprintf(stderr, "Error: empty exponent at line %u, column %u\n", line, column);
+                    free(token.value.s.data);
+                    fill_token(&token, TOK_ERROR, line, column, block);
+                    token.value.i = 1;
+                    return token;
+                }
+                break;
+            case STATE_EXP:
+                if(isdigit(c)) {
+                    char_push(&token.value.s, (char)c);
+                }
+                else if(c == '_') {
+                    state = STATE_EXP_US;
+                }
+                else if(c == 'd' || c == 'D') {
+                    // skip
+                }
+                else {
+                    ungetc(c, stdin);
+                    column--;
+                    char **endptr = NULL;
+                    double tmp = strtod(token.value.s.data, endptr);
+                    free(token.value.s.data);
+                    fill_token(&token, TOK_DOUBLE_LIT, line, column, block);
+                    token.value.d = tmp;
+                    return token;
+                }
+                break;
+            case STATE_EXP_US:
+                if(c == '_') {
+                    // same state
+                }
+                else if(isdigit(c)) {
+                    char_push(&token.value.s, (char)c);
+                    state = STATE_EXP;
+
+                }
+                else {
+                    fprintf(stderr, "Error: '_' not between digits at line %u, column %u\n", line, column);
+                    free(token.value.s.data);
+                    fill_token(&token, TOK_ERROR, line, column, block);
+                    token.value.i = 1;
+                    return token;
+                }
+                break;
+
+            // potentially double character tokes -- second part
             case STATE_PLUS:
                 if(c == '+') {
-                    column++;
                     fill_token(&token, TOK_CONCAT, line, column, block);
                     return token;
                 }
                 else {
                     ungetc(c, stdin);
+                    column--;
                     fill_token(&token, TOK_PLUS, line, column, block);
                     return token;
                 }
                 break;
             case STATE_NOT:
                 if(c == '=') {
-                    column++;
                     fill_token(&token, TOK_NOT_EQ, line, column, block);
                     return token;
                 }
                 else {
                     ungetc(c, stdin);
+                    column--;
                     fill_token(&token, TOK_NOT, line, column, block);
                     return token;
                 }
                 break;
             case STATE_LESS:
                 if(c == '=') {
-                    column++;
                     fill_token(&token, TOK_LESS_EQ, line, column, block);
                     return token;
                 }
                 else if(c == '-') {
-                    column++;
                     fill_token(&token, TOK_LEFT_ARROW, line, column, block);
                     return token;
                 }
                 else {
                     ungetc(c, stdin);
+                    column--;
                     fill_token(&token, TOK_LESS, line, column, block);
                     return token;
                 }
                 break;
             case STATE_GREATER:
                 if(c == '=') {
-                    column++;
                     fill_token(&token, TOK_GREATER_EQ, line, column, block);
                     return token;
                 }
                 else {
                     ungetc(c, stdin);
+                    column--;
                     fill_token(&token, TOK_GREATER, line, column, block);
                     return token;
                 }
                 break;  
             case STATE_L_PARENTH:
                 if(c == ')') {
-                    column++;
                     fill_token(&token, TOK_UNIT, line, column, block);
                     return token;
                 }
                 else {
                     ungetc(c, stdin);
+                    column--;
                     inside_parenth = 1;
                     fill_token(&token, TOK_L_PARENTH, line, column, block);
                     return token;
@@ -399,17 +614,16 @@ token_t get_token(void)
                 break;
             case STATE_EQL:
                 if(c == '=') {
-                    column++;
                     fill_token(&token, TOK_EQUALS, line, column, block);
                     return token;
                 }
                 else if(c == '>') {
-                    column++;
                     fill_token(&token, TOK_RIGHT_FAT__ARROW, line, column, block);
                     return token;
                 }
                 else {
                     ungetc(c, stdin);
+                    column--;
                     fill_token(&token, TOK_ASSIGN, line, column, block);
                     return token;
                 }
@@ -417,12 +631,11 @@ token_t get_token(void)
                 break;
             case STATE_AND:
                 if(c == '&') {
-                    column++;
                     fill_token(&token, TOK_AND, line, column, block);
                     return token;
                 }
                 else {
-                    //ungetc(c, stdin);
+                    //ungetc(c, stdin); column--;
                     fprintf(stderr, "Error: Invalid token '&' at line %u, column %u\n", line, column);
                     exit(EXIT_FAILURE); // TODO: handle exit codes
 
@@ -430,23 +643,23 @@ token_t get_token(void)
                 break;
             case STATE_OR:
                 if(c == '|') {
-                    column++;
                     fill_token(&token, TOK_OR_2, line, column, block);
                     return token;
                 }
                 else {
                     ungetc(c, stdin);
+                    column--;
                     fill_token(&token, TOK_OR_1, line, column, block);
                     return token;
                 }
                 break;
+
+            // string literals
             case STATE_QUOTE:
                 if(c == '"') {
-                    column++;
                     state = STATE_QUOTE_2;
                 }
                 else if(c == '\\') {
-                    column++;
                     state = STATE_ESCAPE;
                 }
                 else if(c == '\n' || c == EOF) {
@@ -455,7 +668,6 @@ token_t get_token(void)
                 }
                 else {
                     char_push(&token.value.s, (char)c);
-                    column++;
                     state = STATE_INSIDE_STRING;
                 }
                 break;
@@ -483,12 +695,10 @@ token_t get_token(void)
                     fprintf(stderr, "Error: Invalid escape sequence '\\%c' at line %u, column %u\n", c, line, column);
                     exit(EXIT_FAILURE); // TODO: handle exit codes
                 }
-                column++;
                 state = STATE_INSIDE_STRING;
                 break;
             case STATE_QUOTE_2:
                 if(c == '"') {
-                    column++;
                     state = STATE_MULTILINE_STRING;
                 }
                 else
@@ -496,18 +706,17 @@ token_t get_token(void)
                     fill_token(&token, TOK_STRING_LIT, line, column, block);
                     //char_push(&token.value.s, '\0');
                     ungetc(c, stdin);
+                    column--;
                     return token;
                 }
                 break;
             case STATE_INSIDE_STRING:
                 if(c == '"') {
-                    column++;
                     //char_push(&token.value.s, '\0');
                     fill_token(&token, TOK_STRING_LIT, line, column, block);
                     return token;
                 }
                     else if(c == '\\') {
-                        column++;
                         state = STATE_ESCAPE;
                     }
                     else if(c == '\n' || c == EOF) {
@@ -516,12 +725,10 @@ token_t get_token(void)
                     }
                     else {
                         char_push(&token.value.s, (char)c);
-                        column++;
                     }
                 break;
             case STATE_MULTILINE_STRING:
                 if(c == '"') {
-                    column++;
                     state = STATE_MULTILINE_STRING_END_1;
                 }
                 else if(c == '\n') {
@@ -535,13 +742,11 @@ token_t get_token(void)
                 }
                 else {
                     char_push(&token.value.s, (char)c);
-                    column++;
                     //state = STATE_MULTILINE_STRING;
                 }
                 break;
             case STATE_MULTILINE_STRING_END_1:
                 if(c == '"') {
-                    column++;
                     state = STATE_MULTILINE_STRING_END_2;
                 }
                 else if(c == EOF) {
@@ -551,12 +756,12 @@ token_t get_token(void)
                 else {
                     char_push(&token.value.s, '"');
                     ungetc(c, stdin);
+                    column--;
                     state = STATE_MULTILINE_STRING;
                 }
                 break;
             case STATE_MULTILINE_STRING_END_2:
                 if(c == '"') {
-                    column++;
                     //char_push(&token.value.s, '\0');
                     fill_token(&token, TOK_STRING_LIT, line, column, block);
                     return token;
@@ -569,6 +774,7 @@ token_t get_token(void)
                     char_push(&token.value.s, '"');
                     char_push(&token.value.s, '"');
                     ungetc(c, stdin);
+                    column--;
                     state = STATE_MULTILINE_STRING;
                 }
                 break;
