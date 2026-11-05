@@ -4,6 +4,7 @@
 #include "stdlib.h"
 #include "stdbool.h"
 #include "ctype.h"
+#include "string.h"
 
 #define STRING_INIT_SIZE 10
 
@@ -104,7 +105,13 @@ token_t get_token(void)
         c = getchar();
         switch(state) {
             case STATE_DEFAULT:
-                if(isalpha(c) || c == '_') {
+            if(c == '@') {
+                char_push(&token.value.s, (char)c);
+                column++;
+                state = STATE_INSIDE_ATMAIN;
+                break;
+            }
+            if(isalpha(c) || c == '_') {
                     char_push(&token.value.s, (char)c);
                     column++;
                     state = STATE_INSIDE_ID;
@@ -166,6 +173,14 @@ token_t get_token(void)
                         column++;
                         fill_token(&token, TOK_MINUS, line, column, block);
                         return token;
+                    case ',':
+                        column++;
+                        fill_token(&token, TOK_COMMA, line, column, block);
+                        return token;
+                    case '.':
+                        column++;
+                        fill_token(&token, TOK_DOT, line, column, block);
+                        return token;
 
                     // potentially double character tokes -- first part
                     case '(':
@@ -217,6 +232,25 @@ token_t get_token(void)
                 //TODO: handle the rest of the unknown characters and states
             //break;
             // potentially double character tokes -- second part
+            case STATE_INSIDE_ATMAIN:
+                if(isalpha(c)) {
+                    char_push(&token.value.s, (char)c);
+                    column++;
+                    break;
+                }
+                else {
+                    ungetc(c, stdin);
+                    if(token.value.s.length == 5 && strcmp(token.value.s.data, "@main") == 0) {
+                        free(token.value.s.data); // free the string memory
+                        token.value.s.data = NULL;
+                        fill_token(&token, TOK_ATMAIN, line, column, block);
+                        return token;
+                    } 
+                    else {
+                        fprintf(stderr, "Error: Invalid @ usage at line %u, column %u\n", line, column);
+                        exit(EXIT_FAILURE); // TODO: handle exit codes
+                    }
+                } 
             case STATE_INSIDE_ID:
                 if(isalnum(c) || c == '_') {
                     char_push(&token.value.s, (char)c);
@@ -225,9 +259,23 @@ token_t get_token(void)
                 else {
                     ungetc(c, stdin);
                     if(token.value.s.length == 1 && token.value.s.data[0] == '_') {
+                        free(token.value.s.data); // free the string memory
+                        token.value.s.data = NULL;
                         fill_token(&token, TOK_UNDERSCORE, line, column, block);
                         return token;
-                    } 
+                    }
+                    else if(strcmp(token.value.s.data, "true") == 0) {
+                        free(token.value.s.data); // problem in the union with memory sharing
+                        token.value.i = 1;
+                        fill_token(&token, TOK_BOOL, line, column, block);
+                        return token;
+                    }
+                    else if(strcmp(token.value.s.data, "false") == 0) {
+                        free(token.value.s.data); // same as above
+                        token.value.i = 0;
+                        fill_token(&token, TOK_BOOL, line, column, block);
+                        return token;
+                    }
                     else {
                         fill_token(&token, TOK_ID, line, column, block);
                         return token;
@@ -353,6 +401,11 @@ token_t get_token(void)
                 if(c == '=') {
                     column++;
                     fill_token(&token, TOK_EQUALS, line, column, block);
+                    return token;
+                }
+                else if(c == '>') {
+                    column++;
+                    fill_token(&token, TOK_RIGHT_FAT__ARROW, line, column, block);
                     return token;
                 }
                 else {

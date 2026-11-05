@@ -24,8 +24,10 @@ typedef enum {
     STATE_INSIDE_LINE_COMMENT,
     STATE_INSIDE_BLOCK_COMMENT,
     STATE_INSIDE_ID,
+    STATE_INSIDE_ATMAIN, // in the middle of reading @main
     //STATE_BLOCK_COMMENT_SLASH,
     //STATE_BLOCK_COMMENT_STAR,
+
 
 } state_t; // mealy finite state machine
 
@@ -58,6 +60,11 @@ typedef enum {
     TOK_MINUS, // '-'
     TOK_DIV, // '/'
     TOK_UNDERSCORE, // '_'
+    TOK_COMMA, // ','
+    TOK_ATMAIN, // '@main'
+    TOK_RIGHT_FAT__ARROW, // '=>'
+    TOK_DOT, // '.'
+    TOK_BOOL, // true, false
     
 
     TOK_ID, // my_variable
