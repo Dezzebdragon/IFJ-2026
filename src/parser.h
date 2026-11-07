@@ -11,7 +11,19 @@ Author: Daniel Christopher Vuckan (xvuckad00)
 #include <stdio.h>
 #include <stdbool.h>
 
-// 1. <program> -> <prolog> <Mdef> EOF
+/**
+ * @brief categorizes EOL token to SAME, IN, OUT for block indent dedent logic 
+ * @param t EOL token to be categorized based on value.i 
+ * @return returns token/s based on value.i
+ */
+token_t eol_type(token_t *t);
+
+/**
+ * @brief provides next token to parser
+ * @return returns next token from lexer
+ */
+token_t next_token();
+
 /**
  * @brief 
  * 1. <program> -> <prolog> <Mdef> EOF
@@ -45,7 +57,7 @@ bool n_mdef(dll_t *l);
  * 5. <def> -> <main> <deffunkcie>
  * 6. <def> -> type ID = <union>
  * 7. <def> -> case class ID ( <params> )
- * 8. <def> -> extension ( <param> ) EOL_IN <deffunkcie> <Mdeffunkcie>
+ * 8. <def> -> extension ( <param> ) EOL_IN <deffunkcie> <Mdeffunkcie> EOL_OUT
  * 
  * @param l list of tokens
  * @return returns true if tokens follow one of the procedures defined above
@@ -207,7 +219,7 @@ bool n_telo_vyraz(dll_t *l);
 
 /**
  * @brief 
- * 42. <blok> -> EOL_IN <riadok> <Mriadok>
+ * 42. <blok> -> EOL_IN <riadok> <Mriadok> EOL_OUT
  * 
  * @param l list of tokens
  * @return returns true if tokens follow procedure defined above
@@ -268,9 +280,8 @@ bool n_telo_prikaz(dll_t *l);
 
 /**
  * @brief 
- * 55. <jedenprikaz> -> ID = <vyraz>
- * 56. <jedenprikaz> -> return <Rvyraz>
- * 57. <jedenprikaz> -> <vyraz>
+ * 55. <jedenprikaz> -> <ifprikaz>
+ * 56. <jedenprikaz> -> <jednoduchy>
  * 
  * @param l list of tokens
  * @return returns true if tokens follow one of the procedures defined above
@@ -279,8 +290,49 @@ bool n_jedenprikaz(dll_t *l);
 
 /**
  * @brief 
- * 58. <Rvyraz> -> <vyraz>
- * 59. <Rvyraz> -> e
+ * 57. <telo/then> -> <blok>
+ * 58. <telo/then> -> <jedenprikazU>
+ * 
+ * @param l list of tokens
+ * @return returns true if tokens follow one of the procedures defined above
+ */
+bool n_telo_then(dll_t *l);
+
+/**
+ * @brief 
+ * 59. <jedenprikazU> -> <ifuplny>
+ * 60. <jedenprikazU> -> <jednoduchy>
+ * 
+ * @param l list of tokens
+ * @return returns true if tokens follow one of the procedures defined above
+ */
+bool n_jedenprikazu(dll_t *l);
+
+/**
+ * @brief 
+ * 61. <jednoduchy> -> ID <poID>
+ * 62. <jednoduchy> -> return <Rvyraz>
+ * 63. <jednoduchy> -> <vyrazNeIDIf>
+ * 
+ * @param l list of tokens
+ * @return returns true if tokens follow one of the procedures defined above
+ */
+bool n_jednoduchy(dll_t *l);
+
+/**
+ * @brief 
+ * 64. <poID> -> = <vyraz>
+ * 65. <poID> -> <zvysok>
+ * 
+ * @param l list of tokens
+ * @return returns true if tokens follow one of the procedures defined above
+ */
+bool n_poid(dll_t *l);
+
+/**
+ * @brief 
+ * 66. <Rvyraz> -> <vyraz>
+ * 67. <Rvyraz> -> e
  * 
  * @param l list of tokens
  * @return returns true if tokens follow one of the procedures defined above
@@ -289,17 +341,17 @@ bool n_rvyraz(dll_t *l);
 
 /**
  * @brief 
- * 60. <if> -> if <vyraz> then <telo/prikaz> <else>
+ * 68. <ifprikaz> -> if <vyraz> then <telo/then> <else>
  * 
  * @param l list of tokens
  * @return returns true if tokens follow procedure defined above
  */
-bool n_if(dll_t *l);
+bool n_ifprikaz(dll_t *l);
 
 /**
  * @brief 
- * 61. <else> -> <EOL> else <telo/prikaz>
- * 62. <else> -> e
+ * 69. <else> -> else <telo/prikaz>
+ * 70. <else> -> e
  * 
  * @param l list of tokens
  * @return returns true if tokens follow one of the procedures defined above
@@ -308,7 +360,25 @@ bool n_else(dll_t *l);
 
 /**
  * @brief 
- * 63. <for> -> for <forheader> do <telo/prikaz>
+ * 71. <ifuplny> -> if <vyraz> then <telo/then> else <telo/then>
+ * 
+ * @param l list of tokens
+ * @return returns true if tokens follow procedure defined above
+ */
+bool n_ifuplny(dll_t *l);
+
+/**
+ * @brief 
+ * 72. <ifhodnota> -> if <vyraz> then <telo/vyraz> else <telo/vyraz>
+ * 
+ * @param l list of tokens
+ * @return returns true if tokens follow procedure defined above
+ */
+bool n_ifhodnota(dll_t *l);
+
+/**
+ * @brief 
+ * 73. <for> -> for <forheader> do <telo/prikaz>
  * 
  * @param l list of tokens
  * @return returns true if tokens follow procedure defined above
@@ -317,8 +387,8 @@ bool n_for(dll_t *l);
 
 /**
  * @brief 
- * 64. <forheader> -> <generator> <guard>
- * 65. <forheader> -> <forsekcia> EOL_SAME
+ * 74. <forheader> -> <generator> <guard>
+ * 75. <forheader> -> EOL_IN <generator> <Mguard> EOL_OUT EOL_SAME
  * 
  * @param l list of tokens
  * @return returns true if tokens follow one of the procedures defined above
@@ -327,17 +397,8 @@ bool n_forheader(dll_t *l);
 
 /**
  * @brief 
- * 66. <forsekcia> -> EOL_IN <generator> <Mguard>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow procedure defined above
- */
-bool n_forsekcia(dll_t *l);
-
-/**
- * @brief 
- * 67. <Mguard> -> EOL_SAME if <vyraz> <Mguard>
- * 68. <Mguard> -> e
+ * 76. <Mguard> -> EOL_SAME if <vyraz> <Mguard>
+ * 77. <Mguard> -> e
  * 
  * @param l list of tokens
  * @return returns true if tokens follow one of the procedures defined above
@@ -346,8 +407,8 @@ bool n_mguard(dll_t *l);
 
 /**
  * @brief 
- * 69. <guard> -> if <vyraz> <guard>
- * 70. <guard> -> e
+ * 78. <guard> -> if <vyraz> <guard>
+ * 79. <guard> -> e
  * 
  * @param l list of tokens
  * @return returns true if tokens follow one of the procedures defined above
@@ -356,7 +417,7 @@ bool n_guard(dll_t *l);
 
 /**
  * @brief 
- * 71. <generator> -> ID <- <vyraz> <range>
+ * 80. <generator> -> ID <- <vyraz> <range>
  * 
  * @param l list of tokens
  * @return returns true if tokens follow procedure defined above
@@ -365,9 +426,9 @@ bool n_generator(dll_t *l);
 
 /**
  * @brief 
- * 72. <range> -> to <vyraz> <by>
- * 73. <range> -> until <vyraz> <by>
- * 74. <range> -> e
+ * 81. <range> -> to <vyraz> <by>
+ * 82. <range> -> until <vyraz> <by>
+ * 83. <range> -> e
  * 
  * @param l list of tokens
  * @return returns true if tokens follow one of the procedures defined above
@@ -376,8 +437,8 @@ bool n_range(dll_t *l);
 
 /**
  * @brief 
- * 75. <by> -> by <vyraz>
- * 76. <by> -> e
+ * 84. <by> -> by <vyraz>
+ * 85. <by> -> e
  * 
  * @param l list of tokens
  * @return returns true if tokens follow one of the procedures defined above
@@ -386,9 +447,9 @@ bool n_by(dll_t *l);
 
 /**
  * @brief 
- * 77. <vyraz> -> ( <params> ) => <telo/vyraz>
- * 78. <vyraz> -> <if>
- * 79. <vyraz> -> <orvyraz> <match>
+ * 86. <vyraz> -> <ifhodnota>
+ * 87. <vyraz> -> ID <zvysok>
+ * 88. <vyraz> -> <vyrazNeIDIf>
  * 
  * @param l list of tokens
  * @return returns true if tokens follow one of the procedures defined above
@@ -397,8 +458,61 @@ bool n_vyraz(dll_t *l);
 
 /**
  * @brief 
- * 80. <match> -> match EOL_IN <case> <Mcase>
- * 81. <match> -> e
+ * 89. <vyrazNeIDIf> -> ( <zatvorka>
+ * 90. <vyrazNeIDIf> -> <literal> <zvysok>
+ * 91. <vyrazNeIDIf> -> List <zvysok>
+ * 92. <vyrazNeIDIf> -> <unar> <unarny> <Norvyraz> <match>
+ * 
+ * @param l list of tokens
+ * @return returns true if tokens follow one of the procedures defined above
+ */
+bool n_vyrazneidif(dll_t *l);
+
+/**
+ * @brief 
+ * 93. <zatvorka> -> ) <poprazdnej>
+ * 94. <zatvorka> -> ID <zatvorkaID>
+ * 95. <zatvorka> -> <ifhodnota> <range> ) <zvysok>
+ * 96. <zatvorka> -> <vyrazNeIDIf> <range> ) <zvysok>
+ * 
+ * @param l list of tokens
+ * @return returns true if tokens follow one of the procedures defined above
+ */
+bool n_zatvorka(dll_t *l);
+
+/**
+ * @brief 
+ * 97. <poprazdnej> -> => <telo/vyraz>
+ * 98. <poprazdnej> -> <zvysok>
+ * 
+ * @param l list of tokens
+ * @return returns true if tokens follow one of the procedures defined above
+ */
+bool n_poprazdnej(dll_t *l);
+
+/**
+ * @brief 
+ * 99. <zatvorkaID> -> : <union> <Nparam> ) => <telo/vyraz>
+ * 100. <zatvorkaID> -> <zvysok> <range> ) <zvysok>
+ * 
+ * @param l list of tokens
+ * @return returns true if tokens follow one of the procedures defined above
+ */
+bool n_zatvorkaid(dll_t *l);
+
+/**
+ * @brief 
+ * 101. <zvysok> -> <metoda> <Norvyraz> <match>
+ * 
+ * @param l list of tokens
+ * @return returns true if tokens follow procedure defined above
+ */
+bool n_zvysok(dll_t *l);
+
+/**
+ * @brief 
+ * 102. <match> -> match EOL_IN <case> <Mcase> EOL_OUT
+ * 103. <match> -> e
  * 
  * @param l list of tokens
  * @return returns true if tokens follow one of the procedures defined above
@@ -407,8 +521,8 @@ bool n_match(dll_t *l);
 
 /**
  * @brief 
- * 82. <Mcase> -> EOL_SAME <case> <Mcase>
- * 83. <Mcase> -> e
+ * 104. <Mcase> -> EOL_SAME <case> <Mcase>
+ * 105. <Mcase> -> e
  * 
  * @param l list of tokens
  * @return returns true if tokens follow one of the procedures defined above
@@ -417,7 +531,7 @@ bool n_mcase(dll_t *l);
 
 /**
  * @brief 
- * 84. <case> -> case <vzor> <ifvyraz> => <vyraz>
+ * 106. <case> -> case <vzor> <ifvyraz> => <vyraz>
  * 
  * @param l list of tokens
  * @return returns true if tokens follow procedure defined above
@@ -426,8 +540,8 @@ bool n_case(dll_t *l);
 
 /**
  * @brief 
- * 85. <ifvyraz> -> if <vyraz>
- * 86. <ifvyraz> -> e
+ * 107. <ifvyraz> -> if <orvyraz>
+ * 108. <ifvyraz> -> e
  * 
  * @param l list of tokens
  * @return returns true if tokens follow one of the procedures defined above
@@ -436,9 +550,9 @@ bool n_ifvyraz(dll_t *l);
 
 /**
  * @brief 
- * 87. <vzor> -> <literal>
- * 88. <vzor> -> _
- * 89. <vzor> -> ID <Nvzor>
+ * 109. <vzor> -> <literal>
+ * 110. <vzor> -> _
+ * 111. <vzor> -> ID <Nvzor>
  * 
  * @param l list of tokens
  * @return returns true if tokens follow one of the procedures defined above
@@ -447,8 +561,8 @@ bool n_vzor(dll_t *l);
 
 /**
  * @brief 
- * 90. <Nvzor> -> : <datatypes>
- * 91. <Nvzor> -> ( <Vargs> )
+ * 112. <Nvzor> -> : <datatypes>
+ * 113. <Nvzor> -> ( <Vargs> )
  * 
  * @param l list of tokens
  * @return returns true if tokens follow one of the procedures defined above
@@ -457,8 +571,8 @@ bool n_nvzor(dll_t *l);
 
 /**
  * @brief 
- * 92. <Vargs> -> ID <NVargs>
- * 93. <Vargs> -> e
+ * 114. <Vargs> -> ID <NVargs>
+ * 115. <Vargs> -> e
  * 
  * @param l list of tokens
  * @return returns true if tokens follow one of the procedures defined above
@@ -467,8 +581,8 @@ bool n_vargs(dll_t *l);
 
 /**
  * @brief 
- * 94. <NVargs> -> , ID <NVargs>
- * 95. <NVargs> -> e
+ * 116. <NVargs> -> , ID <NVargs>
+ * 117. <NVargs> -> e
  * 
  * @param l list of tokens
  * @return returns true if tokens follow one of the procedures defined above
@@ -477,19 +591,37 @@ bool n_nvargs(dll_t *l);
 
 /**
  * @brief 
- * 96. <orvyraz> -> <orvyraz> <operator> <orvyraz>
- * 97. <orvyraz> -> <unar> <orvyraz>
- * 98. <orvyraz> -> <operand>
+ * 118. <orvyraz> -> <unarny> <Norvyraz>
  * 
  * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @return returns true if tokens follow procedure defined above
  */
 bool n_orvyraz(dll_t *l);
 
 /**
  * @brief 
- * 99. <unar> -> -
- * 100. <unar> -> !
+ * 119. <Norvyraz> -> <operator> <unarny> <Norvyraz>
+ * 120. <Norvyraz> -> e
+ * 
+ * @param l list of tokens
+ * @return returns true if tokens follow one of the procedures defined above
+ */
+bool n_norvyraz(dll_t *l);
+
+/**
+ * @brief 
+ * 121. <unarny> -> <unar> <unarny>
+ * 122. <unarny> -> <operand>
+ * 
+ * @param l list of tokens
+ * @return returns true if tokens follow one of the procedures defined above
+ */
+bool n_unarny(dll_t *l);
+
+/**
+ * @brief 
+ * 123. <unar> -> -
+ * 124. <unar> -> !
  * 
  * @param l list of tokens
  * @return returns true if tokens follow one of the procedures defined above
@@ -498,19 +630,19 @@ bool n_unar(dll_t *l);
 
 /**
  * @brief 
- * 101. <operator> -> *
- * 102. <operator> -> /
- * 103. <operator> -> +
- * 104. <operator> -> -
- * 105. <operator> -> <
- * 106. <operator> -> <=
- * 107. <operator> -> >
- * 108. <operator> -> >=
- * 109. <operator> -> ==
- * 110. <operator> -> !=
- * 111. <operator> -> ++
- * 112. <operator> -> &&
- * 113. <operator> -> ||
+ * 125. <operator> -> *
+ * 126. <operator> -> /
+ * 127. <operator> -> +
+ * 128. <operator> -> -
+ * 129. <operator> -> <
+ * 130. <operator> -> <=
+ * 131. <operator> -> >
+ * 132. <operator> -> >=
+ * 133. <operator> -> ==
+ * 134. <operator> -> !=
+ * 135. <operator> -> ++
+ * 136. <operator> -> &&
+ * 137. <operator> -> ||
  * 
  * @param l list of tokens
  * @return returns true if tokens follow one of the procedures defined above
@@ -519,7 +651,7 @@ bool n_operator(dll_t *l);
 
 /**
  * @brief 
- * 114. <operand> -> <term> <metoda>
+ * 138. <operand> -> <term> <metoda>
  * 
  * @param l list of tokens
  * @return returns true if tokens follow procedure defined above
@@ -528,10 +660,10 @@ bool n_operand(dll_t *l);
 
 /**
  * @brief 
- * 115. <term> -> <literal>
- * 116. <term> -> ID
- * 117. <term> -> ( <Iterm> )
- * 118. <term> -> List
+ * 139. <term> -> <literal>
+ * 140. <term> -> ID
+ * 141. <term> -> ( <Iterm> )
+ * 142. <term> -> List
  * 
  * @param l list of tokens
  * @return returns true if tokens follow one of the procedures defined above
@@ -540,8 +672,8 @@ bool n_term(dll_t *l);
 
 /**
  * @brief 
- * 119. <Iterm> -> <vyraz> <range>
- * 120. <Iterm> -> e
+ * 143. <Iterm> -> <vyraz> <range>
+ * 144. <Iterm> -> e
  * 
  * @param l list of tokens
  * @return returns true if tokens follow one of the procedures defined above
@@ -550,9 +682,9 @@ bool n_iterm(dll_t *l);
 
 /**
  * @brief 
- * 121. <metoda> -> . ID <metoda>
- * 122. <metoda> -> ( <args> ) <metoda>
- * 123. <metoda> -> e
+ * 145. <metoda> -> . ID <metoda>
+ * 146. <metoda> -> ( <args> ) <metoda>
+ * 147. <metoda> -> e
  * 
  * @param l list of tokens
  * @return returns true if tokens follow one of the procedures defined above
@@ -561,8 +693,8 @@ bool n_metoda(dll_t *l);
 
 /**
  * @brief 
- * 124. <args> -> <vyraz> <Narg>
- * 125. <args> -> e
+ * 148. <args> -> <vyraz> <Narg>
+ * 149. <args> -> e
  * 
  * @param l list of tokens
  * @return returns true if tokens follow one of the procedures defined above
@@ -571,8 +703,8 @@ bool n_args(dll_t *l);
 
 /**
  * @brief 
- * 126. <Narg> -> , <args>
- * 127. <Narg> -> e
+ * 150. <Narg> -> , <args>
+ * 151. <Narg> -> e
  * 
  * @param l list of tokens
  * @return returns true if tokens follow one of the procedures defined above
@@ -581,11 +713,11 @@ bool n_narg(dll_t *l);
 
 /**
  * @brief 
- * 128. <literal> -> true
- * 129. <literal> -> false
- * 130. <literal> -> INT
- * 131. <literal> -> DOUBLE
- * 132. <literal> -> STRING
+ * 152. <literal> -> true
+ * 153. <literal> -> false
+ * 154. <literal> -> INT
+ * 155. <literal> -> DOUBLE
+ * 156. <literal> -> STRING
  * 
  * @param l list of tokens
  * @return returns true if tokens follow one of the procedures defined above

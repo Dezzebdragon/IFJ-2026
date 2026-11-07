@@ -1,12 +1,12 @@
 import ifj26.*
 
-def factorial(n: Int): Int           =
-  var result = 1
-  var i: Int = n // uvedení typu je nepovinné
-  while i > 1 do
+def factorial(n: Int): Int = EOL_IN
+  var result = 1  
+  var i: Int = n
+  while i > 1 do EOL_IN
     result = result * i
-    i = i - 1
-  result // poslední výraz v těle funkce určí návratovou hodnotu
+    i = i - 1 EOL_OUT
+EOL_OUT
 
 @main def runFoo(): Unit =
   val n = readInt()

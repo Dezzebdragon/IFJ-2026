@@ -24,6 +24,7 @@ typedef enum {
     STATE_INSIDE_LINE_COMMENT,
     STATE_INSIDE_BLOCK_COMMENT,
     STATE_INSIDE_ID,
+    STATE_INSIDE_ATMAIN, // in the middle of reading @main
     //STATE_BLOCK_COMMENT_SLASH,
     //STATE_BLOCK_COMMENT_STAR,
     STATE_ZERO,
@@ -39,6 +40,10 @@ typedef enum {
 } state_t; // mealy finite state machine
 
 typedef enum {
+    TOK_EOL_IN,  
+    TOK_EOL_SAME,
+    TOK_EOL_OUT,
+    
     TOK_ERROR,
     TOK_EOF,
     TOK_EOL, // '\n'
@@ -68,6 +73,11 @@ typedef enum {
     TOK_MINUS, // '-'
     TOK_DIV, // '/'
     TOK_UNDERSCORE, // '_'
+    TOK_COMMA, // ','
+    TOK_ATMAIN, // '@main'
+    TOK_RIGHT_FAT__ARROW, // '=>'
+    TOK_DOT, // '.'
+    TOK_BOOL, // true, false
     TOK_DOT_STAR, // '.*' (import ifj26.*)
     
 
@@ -108,7 +118,7 @@ typedef enum {
 typedef struct {
     char *data;
     size_t length;
-    size_t allocated; //co to kurwa????
+    size_t allocated;
 } string_t;
 
 typedef union {

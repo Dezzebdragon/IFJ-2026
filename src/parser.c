@@ -3,19 +3,34 @@ Project: Implementace překladače imperativního jazyka IFJ26.
 Varianta: vv-BVS
 Author: Daniel Christopher Vuckan (xvuckad00)
 */
-#include "helper.h"
+#include "parser.h"
 
-#define SAME 0
-#define OUT 1
-#define IN 2
-
-/* 
-
-bool error(int err){
-    printf("ERROR %d", err);
-    exit(err);
-    return false;
+/* TODO
+token_t eol_type(token_t *t){
+    //EOL SAME
+    if (t->value.i == 0){
+        
+    }
+    //EOL IN
+    if (t->value.i == 1){
+        
+    }
+    //EOL OUT
+    if (t->value.i == 2){
+        
+    }
 }
+*/
+
+token_t next_token(){
+    token_t t = get_token();
+    if (t.name == TOK_EOL){
+        return eol_type(&t);
+    }
+    return t;
+}
+
+// all terminal instances
 
 bool t_eol(dll_t *l, int type){
     if (dll_get_value(l).name == TOK_EOL && dll_get_value(l).value.i == type){
@@ -52,15 +67,6 @@ bool t_id(dll_t *l, char *id){
     }
 }
 
-bool t_id(dll_t *l){
-    if (dll_get_value(l).name == TOK_ID){
-        dll_next(l);
-        return true;
-    }else {
-        return error(2);
-    }
-}
-
 bool t_symbol(dll_t *l, tok_name_t t){
     if (dll_get_value(l).name == t){
         dll_next(l);
@@ -69,18 +75,15 @@ bool t_symbol(dll_t *l, tok_name_t t){
         return error(2);
     }
 }
-////////////////////////////////TERMINALS
 
-
-
-
-
+//all nonterminal instances
 
 bool n_prog(dll_t *l){
     return (n_prolog(l) && n_mdef(l) && t_symbol(l, TOK_EOF));
 }
 
 bool n_prolog(dll_t *l){
+    
     return (t_keyword(l, IMPORT) && t_id(l, "ifj26") && t_symbol(l, TOK_DOT) && t_symbol(l, TOK_STAR));
 }
 
@@ -96,7 +99,7 @@ bool n_mdef(dll_t *l){
 }
 
 bool n_def(dll_t *l){
-    if(dll_get_value(l).name == TOK_MAIN || dll_get_value(l).value.k == DEF){
+    if(dll_get_value(l).name == TOK_ATMAIN || dll_get_value(l).value.k == DEF){
         return n_main(l) && n_deffunkcie(l);
     }else if(dll_get_value(l).value.k == TYPE){
         return t_keyword(l, TYPE) && t_id(l, NULL) && t_symbol(l, TOK_ASSIGN) && n_union(l);
@@ -111,7 +114,7 @@ bool n_def(dll_t *l){
 }
 
 bool n_main(dll_t*l){
-    if (dll_get_value(l).name == TOK_MAIN)
+    if (dll_get_value(l).name == TOK_ATMAIN)
     {
         return n_main(l) && n_eol(l);
     }else if (dll_get_value(l).value.k == DEF){
@@ -828,32 +831,4 @@ bool n_literal(dll_t *l){
     } else {
         return error(2);
     }
-}
-*/
-
-int main(){
-    
-
-    dll_t l;
-    dll_init(&l);
-
-    while(1){
-        dll_insert_first(&l, get_token());
-        if (dll_get_first(&l).name == TOK_EOF){
-            break;
-        }
-    }
-
-    dll_last(&l);
-    //n_prog(&l);
-
-    
-    while (dll_get_value(&l).name != TOK_EOF){
-        printT(dll_get_value(&l));
-        dll_prev(&l);
-    }
-    
-    
-
-    return 0;
 }

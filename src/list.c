@@ -17,7 +17,7 @@ bool dll_insert_first (dll_t *l, token_t t)
     dll_e *new_elem = malloc(sizeof(dll_e)); // or sizeof(*new_elem)
     if(new_elem == NULL) {
         fprintf(stderr, "error during alocation \n");
-        exit(EXIT_FAILURE);  // out of memory, let the caller handle it (e.g. exit with code 99)
+        exit(EXIT_FAILURE);  //99
     }
     
     new_elem->t = t;
