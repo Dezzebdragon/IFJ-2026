@@ -1,4 +1,7 @@
-#include "symtable.h"
+#include <stdlib.h>
+#include <string.h>
+#include <stdio.h>
+#include "sym_tree.h"
 
 /*
 @brief returns height of the node
@@ -88,10 +91,6 @@ static tnode* balancer(tnode *rootPtr){
     }
 }
 
-//Stack
-// TO DO write this fction
-static bool stack_is_empty(tstack *s);
-
 //creates new empty vv BVS (BST)
 void sym_tree_init(tnode **rootPtr){
     *rootPtr = NULL;
@@ -132,15 +131,15 @@ tnode* sym_create_node(char *k, tdata d){
     
 }
 
-tnode* sym_insert(tnode *rootPtr, char *k, tdata d){
+tnode* sym_tree_insert(tnode *rootPtr, char *k, tdata d){
     if(rootPtr == NULL){
         return sym_create_node(k, d);
     } else{
         if(strcmp(k, rootPtr->key) < 0){
-            rootPtr->lPtr = sym_insert(rootPtr->lPtr, k, d);
+            rootPtr->lPtr = sym_tree_insert(rootPtr->lPtr, k, d);
         }else{
             if(strcmp(k, rootPtr->key) > 0){
-                rootPtr->rPtr = sym_insert(rootPtr->rPtr, k, d);
+                rootPtr->rPtr = sym_tree_insert(rootPtr->rPtr, k, d);
             } else{
                 fprintf(stderr, "Dupicite value.\n");
                 return rootPtr;
@@ -171,78 +170,4 @@ void sym_tree_dispose(tnode **rootPtr){
             free(node);
     *rootPtr = NULL;  
         }
-}
-
-// Stack
-bool stack_is_empty(tstack *s){
-    if(s->topElem == NULL){
-        return true;
-    } else{
-        return false;
-    }
-}
-
-void stack_init(tstack *s){
-    s->topElem = NULL;
-}
-
-void stack_push(tstack* s){
-    tnode *root;
-    sym_tree_init(&root);
-    
-    tstackelem *newElem = malloc(sizeof(tstackelem));
-    if(newElem == NULL) {
-        return; // error
-    }
-    newElem->stack_elem_data = root;
-    newElem->nextElem = s->topElem;
-    s->topElem = newElem;
-}
-
-void stack_dispose(tstack *s){
-    while (stack_is_empty(s) != true){
-        tstackelem *popStackElem = s->topElem;
-        tnode *top_root = popStackElem->stack_elem_data;
-        sym_tree_dispose(&top_root);
-        s->topElem = popStackElem->nextElem;
-        free(popStackElem);
-    }
-}
-
-void stack_pop(tstack *s){
-    if(s->topElem == NULL){
-            // call Error function
-            fprintf(stderr, "Stack is either empty or there only one element in it. \n");
-            return;
-        }
-        tstackelem *popStackElem = s->topElem;
-        tnode *top_root = popStackElem->stack_elem_data;
-        sym_tree_dispose(&top_root);
-        s->topElem = popStackElem->nextElem;
-        free(popStackElem);
-}
-
-tnode** stack_top(tstack *s){
-    if(stack_is_empty(s) == false){
-        return &(s->topElem->stack_elem_data);
-    }
-    fprintf(stderr, "Stack is empty ! \n");
-    return NULL;
-}
-
-tdata* stack_search(tstack *s, char *k){
-    tnode *top_root;
-    tdata *current_data;
-    tstackelem *current_stack_elem = s->topElem;
-
-    while (current_stack_elem != NULL){
-        top_root = current_stack_elem->stack_elem_data;
-        
-        current_data = sym_tree_search(top_root, k);
-        if(current_data != NULL){
-            return current_data;
-        }
-        current_stack_elem = current_stack_elem->nextElem;
-    }
-    return NULL;
 }
