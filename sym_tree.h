@@ -1,16 +1,54 @@
 #include <stdbool.h>
+#include "sym_type.h"
 
+// params
+typedef struct Param_elem{
+    char *name;
+    type_t *param_type;
+    struct Param_elem *next_param;
+} param_elem;
+
+typedef struct {
+    param_elem *head_param; // first elem in function
+    size_t num_of_params; 
+} param_list;
+
+/*
+FUNCTION STATES 
+typedef enum {
+    FN_PENDING,
+    FN_ANALYZING,
+    FN_DONE
+} fn_state_t;
+// TO DO: need to be considered
+*/
+
+// Symbols
+typedef enum {
+    SYM_VAR,         
+    SYM_VAL,         
+    SYM_FUNC,      
+    SYM_BUILTIN, 
+    SYM_PARAM,
+    SYM_TYPE_ALIAS,
+    SYM_CLASS    
+} sym_kind_t;
 
 
 typedef struct TData{
-    // token_t token;
-    // keyword_t return_val;
-    // list of parameters
-
+    sym_kind_t kind;
+    type_t *type; 
+    unsigned int line; 
+    unsigned int uid; // helps CodeGen with shadoving
+    
+    /* --- functions --- */
+    param_list params;
+    bool is_main; // @main
+    bool explicit_ret; // for example: if there is return in the foo, it has to have explicit return type defined in the head of foo
 } tdata;
-
+//------------------------------------------------------------------------
 typedef struct TNode{
-    char *key; // what kind of key will be used
+    char *key; 
     tdata data;
     int height;
     struct TNode *lPtr;
