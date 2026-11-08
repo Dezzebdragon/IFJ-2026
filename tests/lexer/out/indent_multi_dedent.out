@@ -1,0 +1,42 @@
+KEYWORD def
+ID f
+()
+:
+KEYWORD Unit
+=
+EOL_IN
+KEYWORD while
+ID a
+<
+INT 1
+KEYWORD do
+EOL_IN
+KEYWORD if
+ID a
+>
+INT 0
+KEYWORD then
+EOL_IN
+ID a
+=
+INT 1
+EOL_OUT
+KEYWORD else
+EOL_IN
+ID a
+=
+INT 2
+EOL_OUT
+EOL_OUT
+EOL_OUT
+@main
+KEYWORD def
+ID g
+()
+:
+KEYWORD Unit
+=
+EOL_IN
+()
+EOL_OUT
+EOF

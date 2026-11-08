@@ -1,0 +1,28 @@
+ID f
+(
+ID a
+,
+ID b
+)
+EOL_SAME
+ID g
+(
+ID x
+,
+ID y
+,
+)
+EOL_SAME
+ID h
+(
+INT 1
++
+(
+INT 2
+*
+INT 3
+)
+)
+EOL_SAME
+ID z
+EOF

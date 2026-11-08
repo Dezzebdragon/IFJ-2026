@@ -1,0 +1,14 @@
+STRING ""
+STRING "ahoj"
+STRING "a b"
+STRING "//x"
+STRING "/*x*/"
+STRING "it's"
+STRING "a+b=c"
+EOL_SAME
+STRING "a\nb"
+STRING "\t"
+STRING "\\"
+STRING "\""
+STRING "x\r"
+EOF

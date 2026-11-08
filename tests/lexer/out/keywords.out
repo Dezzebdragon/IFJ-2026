@@ -1,0 +1,30 @@
+KEYWORD def
+KEYWORD do
+KEYWORD Double
+KEYWORD else
+KEYWORD if
+KEYWORD import
+KEYWORD Int
+KEYWORD return
+KEYWORD String
+KEYWORD then
+KEYWORD Unit
+KEYWORD val
+KEYWORD var
+KEYWORD while
+KEYWORD Boolean
+KEYWORD case
+KEYWORD class
+KEYWORD extension
+KEYWORD for
+KEYWORD List
+KEYWORD match
+KEYWORD type
+EOL_SAME
+ID Def
+ID int
+ID main
+ID Main
+ID string
+ID unit
+EOF

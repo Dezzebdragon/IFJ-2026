@@ -1,0 +1,12 @@
+ID x
+=
+()
+EOL_SAME
+ID y
+=
+(
+)
+EOL_SAME
+ID f
+()
+EOF

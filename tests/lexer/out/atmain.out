@@ -1,0 +1,20 @@
+@main
+KEYWORD def
+ID run
+()
+:
+KEYWORD Unit
+=
+EOL_IN
+()
+EOL_OUT
+@main
+EOL_SAME
+KEYWORD def
+ID run2
+()
+:
+KEYWORD Unit
+=
+()
+EOF

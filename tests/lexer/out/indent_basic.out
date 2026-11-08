@@ -1,0 +1,24 @@
+KEYWORD def
+ID f
+(
+ID n
+:
+KEYWORD Int
+)
+:
+KEYWORD Int
+=
+EOL_IN
+KEYWORD val
+ID x
+=
+ID n
+EOL_SAME
+ID x
+EOL_OUT
+KEYWORD def
+ID g
+()
+=
+INT 1
+EOF

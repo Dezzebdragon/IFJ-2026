@@ -1,0 +1,14 @@
+ID a
+/
+ID b
+EOL_SAME
+ID a
+/
+ID b
+EOL_SAME
+ID x
+=
+INT 10
+/
+INT 2
+EOF

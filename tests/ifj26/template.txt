@@ -1,12 +1,11 @@
 import ifj26.*
 
-def factorial(n: Int): Int = EOL_IN
-  var result = 1  
-  var i: Int = n
-  while i > 1 do EOL_IN
+def factorial(n: Int): Int =
+  var result = 1 
+  var i: Int = n 
+  while i > 1 do 
     result = result * i
-    i = i - 1 EOL_OUT
-EOL_OUT
+        i = i - 1
 
 @main def runFoo(): Unit =
   val n = readInt()

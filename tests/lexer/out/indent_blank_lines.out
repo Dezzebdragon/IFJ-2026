@@ -1,0 +1,24 @@
+KEYWORD def
+ID f
+()
+:
+KEYWORD Unit
+=
+EOL_IN
+ID a
+=
+INT 1
+EOL_SAME
+ID b
+=
+INT 2
+EOL_SAME
+ID c
+=
+INT 3
+EOL_SAME
+ID d
+=
+INT 4
+EOL_OUT
+EOF

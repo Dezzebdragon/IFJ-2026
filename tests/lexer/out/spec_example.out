@@ -1,0 +1,80 @@
+KEYWORD import
+ID ifj26
+.*
+EOL_SAME
+KEYWORD def
+ID factorial
+(
+ID n
+:
+KEYWORD Int
+)
+:
+KEYWORD Int
+=
+EOL_IN
+KEYWORD var
+ID result
+=
+INT 1
+EOL_SAME
+KEYWORD var
+ID i
+:
+KEYWORD Int
+=
+ID n
+EOL_SAME
+KEYWORD while
+ID i
+>
+INT 1
+KEYWORD do
+EOL_IN
+ID result
+=
+ID result
+*
+ID i
+EOL_SAME
+ID i
+=
+ID i
+-
+INT 1
+EOL_OUT
+ID result
+EOL_OUT
+@main
+KEYWORD def
+ID runFoo
+()
+:
+KEYWORD Unit
+=
+EOL_IN
+KEYWORD val
+ID n
+=
+ID readInt
+()
+EOL_SAME
+KEYWORD val
+ID result
+=
+ID factorial
+(
+ID n
+)
+EOL_SAME
+ID print
+(
+ID result
+)
+EOL_SAME
+ID print
+(
+STRING "\n"
+)
+EOL_OUT
+EOF

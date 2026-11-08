@@ -1,0 +1,8 @@
+KEYWORD def
+ID f
+()
+=
+EOL_IN
+INT 1
+EOL_OUT
+EOF

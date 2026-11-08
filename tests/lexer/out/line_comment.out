@@ -1,0 +1,10 @@
+KEYWORD import
+ID ifj26
+.*
+EOL_SAME
+KEYWORD def
+ID f
+()
+=
+INT 1
+EOF

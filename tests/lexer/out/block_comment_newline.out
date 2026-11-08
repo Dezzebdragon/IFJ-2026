@@ -1,0 +1,14 @@
+ID a
+EOL_SAME
+ID b
+EOL_SAME
+KEYWORD def
+ID f
+()
+=
+EOL_IN
+ID c
+EOL_SAME
+ID d
+EOL_OUT
+EOF
