@@ -1,13 +1,16 @@
-#include <stdbool.h>
 #include "sym_type.h"
 
-// params
+/**
+ * @brief One parameter of function
+ */
 typedef struct Param_elem{
     char *name;
     type_t *param_type;
     struct Param_elem *next_param;
 } param_elem;
-
+/**
+ * @brief List of parameters in declaration order.
+ */
 typedef struct {
     param_elem *head_param; // first elem in function
     size_t num_of_params; 
@@ -34,7 +37,6 @@ typedef enum {
     SYM_CLASS    
 } sym_kind_t;
 
-
 typedef struct TData{
     sym_kind_t kind;
     type_t *type; 
@@ -55,29 +57,38 @@ typedef struct TNode{
     struct TNode *rPtr;
 } tnode;
 
-/*
-@brief creates new empty vv BVS (BST)
-@param *rootPtr
-@return void
-*/
+/**
+ * @brief Initializes an empty tree.
+ *
+ * @param rootPtr Address of the root pointer.
+ */
 void sym_tree_init(tnode **rootPtr);
-/*
-@brief deletes sym tree recursivly
-@param **rootPtr
-@return void
-*/
+/**
+ * @brief Recursively frees the whole tree with its values.
+ *
+ * @param rootPtr Address of the root pointer.
+ */
 void sym_tree_dispose(tnode **rootPtr);
-/*
-@brief does recursive PreOrder search (A, B, C) operation onto sym tree
-@param **rootPtr
-@return void
-*/
+/**
+ * @brief Searches for a key in the tree.
+ *
+ * @param rootPtr root of the tree
+ * @param k key
+ * @return Pointer to the data of the found node, or NULL if the key is not in the tree.
+ */
 tdata* sym_tree_search(tnode *rootPtr, char *k);
 /*
 @brief allocates and creates new node in sym table tree, also inserts data and key into it. Sets its sons on NULL.
 @param pointer on key, data
 @return pointer on new node
 */
+/**
+ * @brief allocates and creates new node in sym table tree, also inserts data and key into it. Sets its sons on NULL.
+ * 
+ * @param k key
+ * @param d data
+ * @return Pointer to the new node, or NULL if memory allocation failed.
+ */
 tnode* sym_create_node(char *k, tdata d);
 /*
 @brief inserts data into tree with searched key
@@ -86,10 +97,23 @@ tnode* sym_create_node(char *k, tdata d);
  and insters value,  if there is value on searched key returns pointer onto its node,
   also prints "Duplicite value"
 */
+/**
+ * @brief Inserts a symbol into the tree and rebalances it.
+ *
+ * If the key already exists, the original node is kept unchanged
+ * and "Duplicite value" is printed to stderr.
+ *
+ * @param rootPtr Root of the tree.
+ * @param k key
+ * @param d data
+ * @return New root of the tree (it may change after a rotation).
+ */
 tnode* sym_tree_insert(tnode *rootPtr, char *k, tdata d);
-/*
-@brief finds the node with minimal key
-@param *rootPtr
-@return pointer onto tree with lowest key value
-*/
+/**
+ * @brief Finds the node with the smallest key.
+ *
+ * @param rootPtr root of the tree.
+ * @return Pointer to the node with the smallest key,
+ *         or NULL if the tree is empty.
+ */
 tnode* sym_tree_min(tnode *rootPtr);

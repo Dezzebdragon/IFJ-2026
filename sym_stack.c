@@ -76,6 +76,17 @@ tdata* stack_search(tstack *s, char *k){
     return NULL;
 }
 
+tdata* stack_search_global(tstack *s, char *k){
+    if(s == NULL || s->topElem == NULL){
+        return NULL;
+    }
+    tstackelem *current_stack_elem = s->topElem;
+    while(current_stack_elem->nextElem != NULL){
+        current_stack_elem = current_stack_elem->nextElem;
+    }
+    return sym_tree_search(current_stack_elem->stack_elem_data, k);
+}
+
 int stack_depth(tstack *s){
     tstackelem *tmp = s->topElem;
     int height = 0;

@@ -1,59 +1,82 @@
 #include "sym_tree.h"
 
+/**
+ * @brief One element of the stack = one block (scope).
+ */
 typedef struct TStackElem
 {
     tnode *stack_elem_data;
     struct TStackElem *nextElem;
 } tstackelem;
-
+/**
+ * @brief Stack of blocks.
+ */
 typedef struct TStack
 {
     tstackelem *topElem;
 } tstack;
 
 
-/*
-@brief inicializes an empty stack
-@param *s
-@return void
-*/
+/**
+ * @brief Initializes an empty stack.
+ *
+ * @param s Pointer to the stack.
+ */
 void stack_init(tstack *s);
-/*
-@brief deletes whole stack with all sym trees in it
-@param **rootPtr 
-@return void
-*/
+/**
+ * @brief Frees the whole stack with all trees and data in it.
+ * @param s Pointer to the stack.
+ */
 void stack_dispose(tstack *s);
-/*
-@brief push a new empty tree onto the stack
-@param stack
-@return void
-*/
-
-// unsuccessful insert will be handled by an error function.
-
+/**
+ * @brief Pushes a new empty tree (block) onto the stack.
+ *
+ * Unsuccessful allocation will be handled by an error function.
+ *
+ * @param s Pointer to the stack.
+ */
 void stack_push(tstack* s);
-/*
-@brief pop a tree from the stack
-@param stack
-@return void, if stack is empty call error function
-*/
+/**
+ * @brief Removes the top tree (block) from the stack.
+ *
+ * Frees all symbols of the removed block. If the stack is empty,
+ * an error is reported and nothing is removed.
+ *
+ * @param s Pointer to the stack.
+ */
 void stack_pop(tstack *s);
-/*
-@brief returns the address of data_arr[top]
-@param stack
-@return returns the address of data_arr[top]
-*/
+/**
+ * @brief Returns the address of the root of the top tree.
+ *
+ * @param s Pointer to the stack.
+ * @return Address of the root pointer of the top tree,
+ *         or NULL if the stack is empty.
+ */
 tnode** stack_top(tstack *s);
-/*
-@brief looks across all scopes of stack in all trees, if it finds the key
-@param stack, key
-@return data, elsewhere returns NULL
-*/
+/**
+ * @brief Searches for a key in all blocks of the stack.
+ *
+ * Blocks are searched from the top to the bottom, so a symbol in
+ * an inner block shadows a symbol with the same name in an outer block.
+ *
+ * @param s Pointer to the stack.
+ * @param k Key to search for.
+ * @return Pointer to the data of the found symbol, or NULL if not found.
+ */
 tdata* stack_search(tstack *s, char *k);
-/*
-@brief counts depth of stack (num of elems in it)
-@param pointer on stack
-@return depth of stack
-*/
+/**
+ * @brief Searches for a key in the bottom (global) block only.
+ *
+ * @param s Pointer to the stack.
+ * @param k Key to search for.
+ * @return Pointer to the data of the found symbol, or NULL if not found
+ *         or if the stack is empty.
+ */
+tdata* stack_search_global(tstack *s, char *k);
+/**
+ * @brief Counts the number of blocks on the stack.
+ *
+ * @param s Pointer to the stack.
+ * @return Number of elements in the stack (0 if empty).
+ */
 int stack_depth(tstack *s);
