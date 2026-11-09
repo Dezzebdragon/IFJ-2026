@@ -1,14 +1,15 @@
 /*
-Project: IFJ/IAL interpret
-Tests (this file) was generated via Claude AI
-*/
-
-
+ * test_tree.c - testy AVL stromu (sym_tree.h)
+ * Linkuje sa so sym_type.c a sym_tree.c.
+ */
+#include <stdlib.h>
+#include "sym_tree.h"
 #include "test_utils.h"
+#include "tree_helpers.h"
 
 static void test_init_empty(void)
 {
-    tnode *root = (tnode *)0x1; /* zamerne "smeti", init ich musi prepisat */
+    tnode *root = (tnode *)0x1;    /* zamerne smeti, init ich musi prepisat */
     sym_tree_init(&root);
     CHECK(root == NULL);
     CHECK(sym_tree_search(root, "x") == NULL);
@@ -17,13 +18,16 @@ static void test_init_empty(void)
 
 static void test_create_node(void)
 {
-    tnode *n = sym_create_node("abc", mk(VAR, true, 0));
+    type_t *t = type_create(T_INT);
+    tnode *n = sym_create_node("abc", mk_data(SYM_VAR, t));
     CHECK(n != NULL);
-    if (!n) return;
-    CHECK(strcmp(n->key, "abc") == 0);
-    CHECK(data_eq(&n->data, mk(VAR, true, 0)));
-    CHECK(n->lPtr == NULL);
-    CHECK(n->rPtr == NULL);
+    if (n) {
+        CHECK(strcmp(n->key, "abc") == 0);
+        CHECK(data_is(&n->data, SYM_VAR, T_INT));
+        CHECK(n->data.type != t);            /* uzol ma vlastnu kopiu typu */
+        CHECK(n->lPtr == NULL && n->rPtr == NULL);
+    }
+    type_free(t);
     sym_tree_dispose(&n);
     CHECK(n == NULL);
 }
@@ -32,10 +36,10 @@ static void test_insert_single(void)
 {
     tnode *root;
     sym_tree_init(&root);
-    root = sym_insert(root, "main", mk(FUNCT, false, 0));
+    tree_ins(&root, "main", SYM_FUNC, T_UNIT);
     CHECK(root != NULL);
     CHECK(tree_count(root) == 1);
-    CHECK(data_eq(sym_tree_search(root, "main"), mk(FUNCT, false, 0)));
+    CHECK(data_is(sym_tree_search(root, "main"), SYM_FUNC, T_UNIT));
     CHECK(sym_tree_search(root, "mai") == NULL);
     CHECK(sym_tree_search(root, "mainx") == NULL);
     sym_tree_dispose(&root);
@@ -44,22 +48,24 @@ static void test_insert_single(void)
 static void test_insert_and_search_many(void)
 {
     char *keys[] = {"m", "c", "x", "a", "e", "q", "z", "b", "d", "y"};
+    type_kind_t tk[] = {T_INT, T_DOUBLE, T_STRING, T_UNIT, T_BOOL,
+                        T_INT, T_DOUBLE, T_STRING, T_UNIT, T_BOOL};
     int n = (int)(sizeof keys / sizeof keys[0]);
     tnode *root;
     sym_tree_init(&root);
     for (int i = 0; i < n; i++)
-        root = sym_insert(root, keys[i], mk(VAR, false, i));
+        tree_ins(&root, keys[i], SYM_VAL, tk[i]);
 
     CHECK(tree_count(root) == n);
     CHECK(tree_valid(root));
     for (int i = 0; i < n; i++)
-        CHECK(data_eq(sym_tree_search(root, keys[i]), mk(VAR, false, i)));
+        CHECK(data_is(sym_tree_search(root, keys[i]), SYM_VAL, tk[i]));
     CHECK(sym_tree_search(root, "f") == NULL);
     CHECK(sym_tree_search(root, "") == NULL);
     sym_tree_dispose(&root);
 }
 
-/* sekvencie, ktore v obycajnom BST vytvoria "zoznam" - AVL ich musi vyvazit */
+/* poradia, ktore v obycajnom BST vytvoria zoznam - AVL ich musi vyvazit */
 static void insert_sequence_and_check(int n, int mode)
 {
     char buf[16];
@@ -67,11 +73,11 @@ static void insert_sequence_and_check(int n, int mode)
     sym_tree_init(&root);
     for (int i = 0; i < n; i++) {
         int v;
-        if (mode == 0) v = i;                                  /* vzostupne */
-        else if (mode == 1) v = n - 1 - i;                     /* zostupne  */
-        else v = (i % 2) ? n - 1 - i / 2 : i / 2;              /* cik-cak   */
+        if (mode == 0) v = i;                          /* vzostupne */
+        else if (mode == 1) v = n - 1 - i;             /* zostupne  */
+        else v = (i % 2) ? n - 1 - i / 2 : i / 2;      /* cik-cak   */
         snprintf(buf, sizeof buf, "k%04d", v);
-        root = sym_insert(root, buf, mk(VAR, false, v));
+        tree_ins(&root, buf, SYM_VAR, T_INT);
     }
     CHECK(tree_count(root) == n);
     CHECK(tree_is_bst(root, NULL, NULL));
@@ -79,7 +85,7 @@ static void insert_sequence_and_check(int n, int mode)
     CHECK(tree_heights_consistent(root));
     for (int v = 0; v < n; v++) {
         snprintf(buf, sizeof buf, "k%04d", v);
-        CHECK(data_eq(sym_tree_search(root, buf), mk(VAR, false, v)));
+        CHECK(data_is(sym_tree_search(root, buf), SYM_VAR, T_INT));
     }
     sym_tree_dispose(&root);
 }
@@ -88,21 +94,21 @@ static void test_avl_ascending(void)  { insert_sequence_and_check(1000, 0); }
 static void test_avl_descending(void) { insert_sequence_and_check(1000, 1); }
 static void test_avl_zigzag(void)     { insert_sequence_and_check(1000, 2); }
 
-/* vsetky 4 typy rotacii na minimalnych troch uzloch */
+/* vsetky 4 typy rotacii na troch uzloch */
 static void test_avl_rotations(void)
 {
     char *cases[4][3] = {
-        {"a", "b", "c"}, /* RR -> lava rotacia   */
-        {"c", "b", "a"}, /* LL -> prava rotacia  */
-        {"a", "c", "b"}, /* RL -> prava + lava   */
-        {"c", "a", "b"}, /* LR -> lava + prava   */
+        {"a", "b", "c"},   /* RR */
+        {"c", "b", "a"},   /* LL */
+        {"a", "c", "b"},   /* RL */
+        {"c", "a", "b"},   /* LR */
     };
     for (int c = 0; c < 4; c++) {
         tnode *root;
         sym_tree_init(&root);
         for (int i = 0; i < 3; i++)
-            root = sym_insert(root, cases[c][i], mk(VAR, false, i));
-        CHECK(root != NULL && strcmp(root->key, "b") == 0);
+            tree_ins(&root, cases[c][i], SYM_VAR, T_INT);
+        CHECK(root && strcmp(root->key, "b") == 0);
         CHECK(root && root->lPtr && strcmp(root->lPtr->key, "a") == 0);
         CHECK(root && root->rPtr && strcmp(root->rPtr->key, "c") == 0);
         CHECK(tree_valid(root));
@@ -110,26 +116,73 @@ static void test_avl_rotations(void)
     }
 }
 
-/*
- * Duplicitny kluc: podla hlavicky vrati pointer na existujuci uzol a vypise
- * "Duplicite value". Navratovu hodnotu preto NEpriradujeme do root.
- * Predpoklad: povodne data sa neprepisu a nevznikne novy uzol.
- */
+/* duplicita: strom sa nezmeni, povodne data ostanu */
 static void test_duplicate(void)
 {
     tnode *root;
     sym_tree_init(&root);
-    root = sym_insert(root, "b", mk(VAR, false, 1));
-    root = sym_insert(root, "a", mk(VAR, false, 2));
-    root = sym_insert(root, "c", mk(VAR, false, 3));
+    tree_ins(&root, "b", SYM_VAR, T_INT);
+    tree_ins(&root, "a", SYM_VAR, T_DOUBLE);
+    tree_ins(&root, "c", SYM_VAR, T_STRING);
 
-    tnode *r = sym_insert(root, "a", mk(FUNCT, true, 99));
+    type_t *t = type_create(T_BOOL);
+    tnode *r = sym_tree_insert(root, "a", mk_data(SYM_FUNC, t));
+    type_free(t);
     CHECK(r != NULL);
-    /* pri rekurzivnej implementacii je r koren, nie uzol "a" - testujeme
-       len to, ze sa strom nezmenil */
     CHECK(tree_count(root) == 3);
-    CHECK(data_eq(sym_tree_search(root, "a"), mk(VAR, false, 2)));
+    CHECK(data_is(sym_tree_search(root, "a"), SYM_VAR, T_DOUBLE));
     CHECK(tree_valid(root));
+    sym_tree_dispose(&root);
+}
+
+/* typ sa pri vlozeni kopiruje: volajuci si svoj moze uvolnit */
+static void test_type_is_copied(void)
+{
+    tnode *root;
+    sym_tree_init(&root);
+    type_t *t = type_create(T_STRING);
+    root = sym_tree_insert(root, "s", mk_data(SYM_VAL, t));
+    tdata *d = sym_tree_search(root, "s");
+    CHECK(d != NULL && d->type != t);
+    type_free(t);                                  /* uzol to musi prezit */
+    CHECK(data_is(sym_tree_search(root, "s"), SYM_VAL, T_STRING));
+    sym_tree_dispose(&root);                       /* uvolni kopiu (ASan) */
+}
+
+/* zlozeny typ (zjednotenie s triedou) sa tiez hlboko kopiruje */
+static void test_union_type_is_copied(void)
+{
+    type_t *u = type_create(T_UNION);
+    union_elem *e1 = malloc(sizeof *e1), *e2 = malloc(sizeof *e2);
+    e1->union_type = type_create(T_INT);
+    e2->union_type = type_create(T_CLASS);
+    e2->union_type->class_name = malloc(6);
+    strcpy(e2->union_type->class_name, "Point");
+    e1->next = e2;
+    e2->next = NULL;
+    u->members = e1;
+
+    tnode *root;
+    sym_tree_init(&root);
+    root = sym_tree_insert(root, "v", mk_data(SYM_VAR, u));
+    type_free(u);
+
+    tdata *d = sym_tree_search(root, "v");
+    CHECK(data_is(d, SYM_VAR, T_UNION));
+    CHECK(d && d->type->members && d->type->members->next);
+    CHECK(d && strcmp(d->type->members->next->union_type->class_name, "Point") == 0);
+    sym_tree_dispose(&root);
+}
+
+/* symbol bez typu (type == NULL) je povoleny */
+static void test_null_type(void)
+{
+    tnode *root;
+    sym_tree_init(&root);
+    root = sym_tree_insert(root, "f", mk_data(SYM_FUNC, NULL));
+    tdata *d = sym_tree_search(root, "f");
+    CHECK(d != NULL && d->kind == SYM_FUNC);
+    CHECK(d && d->type == NULL);
     sym_tree_dispose(&root);
 }
 
@@ -137,43 +190,60 @@ static void test_min(void)
 {
     tnode *root;
     sym_tree_init(&root);
-    root = sym_insert(root, "m", mk(VAR, false, 0));
+    tree_ins(&root, "m", SYM_VAR, T_INT);
     CHECK(sym_tree_min(root) && strcmp(sym_tree_min(root)->key, "m") == 0);
-    root = sym_insert(root, "t", mk(VAR, false, 0));
-    CHECK(sym_tree_min(root) && strcmp(sym_tree_min(root)->key, "m") == 0);
-    root = sym_insert(root, "d", mk(VAR, false, 0));
-    root = sym_insert(root, "B", mk(VAR, false, 0)); /* 'B' < 'd' v ASCII */
-    root = sym_insert(root, "_x", mk(VAR, false, 0));
+    tree_ins(&root, "t", SYM_VAR, T_INT);
+    tree_ins(&root, "d", SYM_VAR, T_INT);
+    tree_ins(&root, "B", SYM_VAR, T_INT);   /* 'B' < 'd' v ASCII */
+    tree_ins(&root, "_x", SYM_VAR, T_INT);
     CHECK(sym_tree_min(root) && strcmp(sym_tree_min(root)->key, "B") == 0);
     sym_tree_dispose(&root);
 }
 
-/* sym_tree_search vracia pointer priamo do uzla -> zmena musi pretrvat */
+/* search vracia pointer priamo do uzla -> zmena musi pretrvat */
 static void test_search_returns_live_pointer(void)
 {
     tnode *root;
     sym_tree_init(&root);
-    root = sym_insert(root, "f", mk(FUNCT, false, 2));
+    tree_ins(&root, "f", SYM_FUNC, T_UNIT);
     tdata *d = sym_tree_search(root, "f");
     CHECK(d != NULL);
-    if (d) d->defined = true;
-    CHECK(data_eq(sym_tree_search(root, "f"), mk(FUNCT, true, 2)));
+    if (d) {
+        d->is_main = true;
+        d->explicit_ret = true;
+        d->line = 42;
+    }
+    d = sym_tree_search(root, "f");
+    CHECK(d && d->is_main && d->explicit_ret && d->line == 42);
     sym_tree_dispose(&root);
 }
 
-/*
- * Kontrola navrhu: strom by si mal kluc skopirovat (strdup), lebo lexer
- * buffer sa bude prepisovat. Ak tento test padne a je to zamer, zmaz ho.
- */
+/* kluc sa musi kopirovat (buffer lexera sa prepisuje) */
 static void test_key_is_copied(void)
 {
     char buf[8] = "abc";
     tnode *root;
     sym_tree_init(&root);
-    root = sym_insert(root, buf, mk(VAR, false, 0));
+    tree_ins(&root, buf, SYM_VAR, T_INT);
     strcpy(buf, "zzz");
     CHECK(sym_tree_search(root, "abc") != NULL);
     CHECK(sym_tree_search(root, "zzz") == NULL);
+    sym_tree_dispose(&root);
+}
+
+/* dlhe kluce - odhali chybu typu sizeof(k) namiesto strlen(k) */
+static void test_long_keys(void)
+{
+    char a[101], b[101];
+    memset(a, 'a', 100); a[100] = '\0';
+    memset(b, 'a', 100); b[99] = 'b'; b[100] = '\0';
+    tnode *root;
+    sym_tree_init(&root);
+    tree_ins(&root, a, SYM_VAR, T_INT);
+    tree_ins(&root, b, SYM_VAR, T_DOUBLE);
+    CHECK(tree_count(root) == 2);
+    CHECK(data_is(sym_tree_search(root, a), SYM_VAR, T_INT));
+    CHECK(data_is(sym_tree_search(root, b), SYM_VAR, T_DOUBLE));
     sym_tree_dispose(&root);
 }
 
@@ -181,20 +251,19 @@ static void test_dispose(void)
 {
     tnode *root;
     sym_tree_init(&root);
-    sym_tree_dispose(&root);         /* prazdny strom - nesmie spadnut */
+    sym_tree_dispose(&root);        /* prazdny strom - nesmie spadnut */
     CHECK(root == NULL);
 
     for (int i = 0; i < 50; i++) {
         char buf[8];
         snprintf(buf, sizeof buf, "v%d", i);
-        root = sym_insert(root, buf, mk(VAR, false, i));
+        tree_ins(&root, buf, SYM_VAR, T_INT);
     }
     sym_tree_dispose(&root);
     CHECK(root == NULL);
 
-    /* strom je po dispose znovu pouzitelny */
-    root = sym_insert(root, "again", mk(CONSTANT, true, 0));
-    CHECK(data_eq(sym_tree_search(root, "again"), mk(CONSTANT, true, 0)));
+    tree_ins(&root, "again", SYM_VAL, T_STRING);    /* znovu pouzitelny */
+    CHECK(data_is(sym_tree_search(root, "again"), SYM_VAL, T_STRING));
     sym_tree_dispose(&root);
     CHECK(root == NULL);
 }
@@ -211,9 +280,13 @@ int main(void)
     RUN(test_avl_zigzag);
     RUN(test_avl_rotations);
     RUN(test_duplicate);
+    RUN(test_type_is_copied);
+    RUN(test_union_type_is_copied);
+    RUN(test_null_type);
     RUN(test_min);
     RUN(test_search_returns_live_pointer);
     RUN(test_key_is_copied);
+    RUN(test_long_keys);
     RUN(test_dispose);
     return SUMMARY();
 }
