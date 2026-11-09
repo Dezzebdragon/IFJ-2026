@@ -21,7 +21,6 @@ static const char *tok_name(tok_name_t tok)
         "TOK_OR_1",
         "TOK_OR_2",
         "TOK_STAR",
-        "TOK_UNIT",
         "TOK_LESS",
         "TOK_GREATER",
         "TOK_LESS_EQ",

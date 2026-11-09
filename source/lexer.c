@@ -175,9 +175,14 @@ token_t get_token(void)
                         }
                     
                     // single character tokens
+                    case '(':
+                        paren_depth++;
+                        fill_token(&token, TOK_L_PARENTH, line, column, block);
+                        return token;
                     case ')':
                         if(paren_depth > 0)
                             paren_depth--;
+                        // else -- error?
                         fill_token(&token, TOK_R_PARENTH, line, column, block);
                         return token;
                     case '[':
@@ -203,9 +208,6 @@ token_t get_token(void)
                         return token;
 
                     // potentially double character tokes -- first part
-                    case '(':
-                        state = STATE_L_PARENTH;
-                        break;
                     case '=':
                         state = STATE_EQL;
                         break;
@@ -423,13 +425,6 @@ token_t get_token(void)
                     char_push(&token.value.s, (char)c);
                     state = STATE_EXP_SIGN;
                 }
-                /* je to v nakem tom dokumentu ze prej hladovy automat takze to ma byt error az pozdejc nekde
-                else if(isalpha(c) || c == '_') {
-                    fprintf(stderr, "Error: ID starting with zero at line %u, column %u\n", line, column);
-                    fill_token(&token, TOK_ERROR, line, column, block);
-                    token.value.i = 1;
-                    return token;
-                } */
                 else {
                     ungetc(c, stdin);
                     column--;
@@ -656,19 +651,6 @@ token_t get_token(void)
                     return token;
                 }
                 break;  
-            case STATE_L_PARENTH:
-                if(c == ')') {
-                    fill_token(&token, TOK_UNIT, line, column, block);
-                    return token;
-                }
-                else {
-                    ungetc(c, stdin);
-                    column--;
-                    paren_depth++;
-                    fill_token(&token, TOK_L_PARENTH, line, column, block);
-                    return token;
-                }
-                break;
             case STATE_EQL:
                 if(c == '=') {
                     fill_token(&token, TOK_EQUALS, line, column, block);
