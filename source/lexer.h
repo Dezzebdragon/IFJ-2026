@@ -25,8 +25,9 @@ typedef enum {
     STATE_INSIDE_BLOCK_COMMENT,
     STATE_INSIDE_ID,
     STATE_INSIDE_ATMAIN, // in the middle of reading @main
-    //STATE_BLOCK_COMMENT_SLASH,
-    //STATE_BLOCK_COMMENT_STAR,
+    STATE_BLOCK_COMMENT_SLASH, // '/' inside block comment -- possible nested '/*'
+    STATE_BLOCK_COMMENT_STAR, // '*' inside block comment -- possible '*/'
+    STATE_AFTER_BLOCK_COMMENT, // after multiline block comment -- only whitespace until '\n'
     STATE_ZERO,
     STATE_INT,
     STATE_INT_US,

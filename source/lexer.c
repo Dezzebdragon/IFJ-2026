@@ -96,8 +96,10 @@ token_t get_token(void)
     static unsigned line = 1;
     static unsigned column = 0;
     static unsigned block = 1;
-    static bool inside_parenth = 0; // flag to skip newline inside parenthesis
+    static unsigned paren_depth = 0; // nesting level of parentheses -- newline inside is whitespace
     state_t state = STATE_DEFAULT;
+    unsigned comment_depth = 0;
+    bool comment_multiline = false; // does the block comment contain \n?
     token_t token;
     init_token(&token);
 
@@ -145,7 +147,7 @@ token_t get_token(void)
                         fill_token(&token, TOK_EOF, line, column, block);
                         return token;
                     case ' ':
-                        if(column == block && !inside_parenth) // spaces at the beginning of the line -- block indentation 
+                        if(column == block && !paren_depth) // spaces at the beginning of the line -- block indentation 
                             block++;
                         break;
                     case '\t':
@@ -158,7 +160,7 @@ token_t get_token(void)
                         } 
                         break;
                     case '\n':
-                        if(inside_parenth) {
+                        if(paren_depth > 0) {
                             // considered as basic white space
                             column = 0;
                             line++;
@@ -174,7 +176,8 @@ token_t get_token(void)
                     
                     // single character tokens
                     case ')':
-                        inside_parenth = 0;
+                        if(paren_depth > 0)
+                            paren_depth--;
                         fill_token(&token, TOK_R_PARENTH, line, column, block);
                         return token;
                     case '[':
@@ -309,6 +312,8 @@ token_t get_token(void)
                     state = STATE_INSIDE_LINE_COMMENT;
                 }
                 else if(c == '*') {
+                    comment_depth = 1;
+                    comment_multiline = false;
                     state = STATE_INSIDE_BLOCK_COMMENT;
                 }
                 else {
@@ -333,20 +338,72 @@ token_t get_token(void)
                 break;
             case STATE_INSIDE_BLOCK_COMMENT:
                 if(c == '*') {
-                    //state = STATE_BLOCK_COMMENT_STAR;
+                    state = STATE_BLOCK_COMMENT_STAR;
+                }
+                else if(c == '/') {
+                    state = STATE_BLOCK_COMMENT_SLASH;
                 }
                 else if(c == '\n') {
+                    comment_multiline = true;
                     line++;
                     column = 0;
                 }
-                
                 else if(c == EOF) {
                     fprintf(stderr, "Error: Unterminated block comment at line %u, column %u\n", line, column);
-                    exit(EXIT_FAILURE); // TODO: handle exit codes
+                    fill_token(&token, TOK_ERROR, line, column, block);
+                    token.value.i = 1;
+                    return token;
                 }
-    
-            break;
-            // TODO: handle nested block comments
+                break;
+            case STATE_BLOCK_COMMENT_STAR:
+                if(c == '/') { // '*/'
+                    comment_depth--;
+                    if(comment_depth > 0) {
+                        state = STATE_INSIDE_BLOCK_COMMENT; // still inside outer comment
+                    }
+                    else if(comment_multiline && !paren_depth) {
+                        state = STATE_AFTER_BLOCK_COMMENT; // comment acts as EOL
+                    }
+                    else {
+                        state = STATE_DEFAULT; // comment acts as whitespace
+                    }
+                }
+                else if(c != '*') { // '**/' -- stay, otherwise reprocess char inside comment
+                    ungetc(c, stdin);
+                    column--;
+                    state = STATE_INSIDE_BLOCK_COMMENT;
+                }
+                break;
+            case STATE_BLOCK_COMMENT_SLASH:
+                if(c == '*') { // nested '/*'
+                    comment_depth++;
+                    state = STATE_INSIDE_BLOCK_COMMENT;
+                }
+                else if(c != '/') { // '//*' -- stay, otherwise reprocess char inside comment
+                    ungetc(c, stdin);
+                    column--;
+                    state = STATE_INSIDE_BLOCK_COMMENT;
+                }
+                break;
+            case STATE_AFTER_BLOCK_COMMENT:
+                if(c == '\n') {
+                    fill_token(&token, TOK_EOL, line, column, block);
+                    column = 0;
+                    block = 0;
+                    line++;
+                    return token;
+                }
+                else if(c == EOF) {
+                    fill_token(&token, TOK_EOL, line, column, block);
+                    return token; // TOK_EOF is next token after TOK_EOL
+                }
+                else if(c != ' ' && c != '\t' && c != '\r') {
+                    fprintf(stderr, "Error: Token after multiline block comment at line %u, column %u\n", line, column);
+                    fill_token(&token, TOK_ERROR, line, column, block);
+                    token.value.i = 1;
+                    return token;
+                }
+                break;
 
             // Number literals
             case STATE_ZERO:
@@ -607,7 +664,7 @@ token_t get_token(void)
                 else {
                     ungetc(c, stdin);
                     column--;
-                    inside_parenth = 1;
+                    paren_depth++;
                     fill_token(&token, TOK_L_PARENTH, line, column, block);
                     return token;
                 }
