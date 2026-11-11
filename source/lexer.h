@@ -43,6 +43,8 @@ typedef enum {
     TOK_ERROR,
     TOK_EOF,
     TOK_EOL, // '\n'
+    TOK_INDENT,
+    TOK_DEDENT,
     TOK_L_PARENTH, // '('
     TOK_R_PARENTH, // ')'
     TOK_L_BRACKET, // '['

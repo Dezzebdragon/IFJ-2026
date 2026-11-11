@@ -95,8 +95,11 @@ token_t get_token(void)
 {
     static unsigned line = 1;
     static unsigned column = 0;
-    static unsigned block = 1;
-    static unsigned paren_depth = 0; // nesting level of parentheses -- newline inside is whitespace
+    static unsigned block = 0;
+    static unsigned last_block = 0; // last block indentation level for TOK_DEDENT
+    static bool line_start = true;
+    static bool tab_in_indent = false;
+    static unsigned paren_depth = 0; // nesting level of parentheses, newline inside is whitespace
     state_t state = STATE_DEFAULT;
     unsigned comment_depth = 0;
     bool comment_multiline = false; // does the block comment contain \n?
@@ -113,6 +116,26 @@ token_t get_token(void)
 
             // IDs
             case STATE_DEFAULT:
+                if(line_start && c != ' ' && c != '\t' && c != '\n' && c != EOF && c != '/') {
+                    if(tab_in_indent){
+                        fprintf(stderr, "Error: TAB in indentation at line %u, column %u\n", line, column);
+                        fill_token(&token, TOK_ERROR, line, column, block);
+                        token.value.i = 1;
+                        return token;
+                    }
+                    if(block != last_block) {
+                        ungetc(c, stdin);
+                        column--;
+                        if(block > last_block) {
+                            last_block++;
+                            fill_token(&token, TOK_INDENT, line, column, block);
+                        } else {
+                            last_block--;
+                            fill_token(&token, TOK_DEDENT, line, column, block);
+                        }return token;
+                    }
+                    line_start = false;
+                }
                 if(c == '@') {
                     char_push(&token.value.s, (char)c);
                     state = STATE_INSIDE_ATMAIN;
@@ -144,35 +167,44 @@ token_t get_token(void)
 
                     // whitespace and special characters
                     case EOF:
+                        if(!line_start) {
+                            line_start = true;
+                            block = 0;
+                            fill_token(&token, TOK_EOL, line, column, block);
+                            return token;
+                        }
+                        if(last_block > 0) {
+                            last_block--;
+                            fill_token(&token, TOK_DEDENT, line, column, block);
+                            return token;
+                        }
                         fill_token(&token, TOK_EOF, line, column, block);
                         return token;
                     case ' ':
-                        if(column == block && !paren_depth) // spaces at the beginning of the line -- block indentation 
+                        if(line_start) {
                             block++;
+                        }
                         break;
                     case '\t':
-                        if(column == 1) {
-                            fill_token(&token, TOK_ERROR, line, column, block);
-                            token.value.i = 1;
-                            fprintf(stderr, "Error: TAB as first character at line %u, column %u\n", line, column);
-                            return token;
-                            // TODO TAB in empty line not error?
-                        } 
+                        if(line_start) {
+                            tab_in_indent = true;
+                        }
                         break;
                     case '\n':
+                        column = 0;
+                        line++;
                         if(paren_depth > 0) {
-                            // considered as basic white space
-                            column = 0;
-                            line++;
+                            // newline inside parentheses is whitespace
                             break;
                         }
-                        else {
-                            fill_token(&token, TOK_EOL, line, column, block);
-                            column = 0;
-                            block = 0;
-                            line++;
-                            return token;
+                        block = 0;
+                        tab_in_indent = false;
+                        if(line_start) {
+                            break; // ignore empty lines
                         }
+                        line_start = true;
+                        fill_token(&token, TOK_EOL, line - 1, column, block);
+                        return token;
                     
                     // single character tokens
                     case '(':
@@ -321,21 +353,18 @@ token_t get_token(void)
                 else {
                     ungetc(c, stdin);
                     column--;
+                    line_start = false;
                     fill_token(&token, TOK_DIV, line, column, block);
                     return token;
                 }
                 break;
             case STATE_INSIDE_LINE_COMMENT:
-                if(c == '\n') {
-                    fill_token(&token, TOK_EOL, line, column, block);
-                    column = 0;
-                    block = 0;
-                    line++;
-                    return token;
-                }
-                else if(c == EOF) {
-                    fill_token(&token, TOK_EOF, line, column, block);
-                    return token;
+                if(c == '\n' || c == EOF) {
+                    if(c == '\n') {
+                        ungetc(c, stdin);
+                        column--;
+                    }
+                    state = STATE_DEFAULT;
                 }
                 break;
             case STATE_INSIDE_BLOCK_COMMENT:
@@ -388,16 +417,12 @@ token_t get_token(void)
                 }
                 break;
             case STATE_AFTER_BLOCK_COMMENT:
-                if(c == '\n') {
-                    fill_token(&token, TOK_EOL, line, column, block);
-                    column = 0;
-                    block = 0;
-                    line++;
-                    return token;
-                }
-                else if(c == EOF) {
-                    fill_token(&token, TOK_EOL, line, column, block);
-                    return token; // TOK_EOF is next token after TOK_EOL
+                if(c == '\n' || c == EOF) {
+                    if(c == '\n') {
+                        ungetc(c, stdin);
+                        column--;
+                    }
+                    state = STATE_DEFAULT;
                 }
                 else if(c != ' ' && c != '\t' && c != '\r') {
                     fprintf(stderr, "Error: Token after multiline block comment at line %u, column %u\n", line, column);
