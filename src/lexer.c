@@ -96,12 +96,14 @@ token_t get_token(void)
     static unsigned line = 1;
     static unsigned column = 0;
     static unsigned block = 1;
-    static bool inside_parenth = 0; // flag to skip newline inside parenthesis
+    // static bool inside_parenth = 0; // flag to skip newline inside parenthesis
+    //bool empty_line_check = 0, tab_check = 0; // flag to handle empty lines
+
     state_t state = STATE_DEFAULT;
     token_t token;
     init_token(&token);
-
     int c;
+
     while(1) {
         c = getchar();
         column++;
@@ -145,36 +147,18 @@ token_t get_token(void)
                         fill_token(&token, TOK_EOF, line, column, block);
                         return token;
                     case ' ':
-                        if(column == block && !inside_parenth) // spaces at the beginning of the line -- block indentation 
-                            block++;
-                        break;
-                    case '\t':
-                        if(column == 1) {
-                            fill_token(&token, TOK_ERROR, line, column, block);
-                            token.value.i = 1;
-                            fprintf(stderr, "Error: TAB as first character at line %u, column %u\n", line, column);
-                            return token;
-                            // TODO TAB in empty line not error?
-                        } 
+                        // indentation handled separately
                         break;
                     case '\n':
-                        if(inside_parenth) {
-                            // considered as basic white space
-                            column = 0;
-                            line++;
-                            break;
-                        }
-                        else {
-                            fill_token(&token, TOK_EOL, line, column, block);
-                            column = 0;
-                            block = 0;
-                            line++;
-                            return token;
-                        }
+                        line++;
+                        column = 1;
+                        token.value.i = 1;
+                        state = STATE_NEWLINE;
+                        break;
                     
                     // single character tokens
                     case ')':
-                        inside_parenth = 0;
+                        // inside_parenth = 0;
                         fill_token(&token, TOK_R_PARENTH, line, column, block);
                         return token;
                     case '[':
@@ -240,6 +224,31 @@ token_t get_token(void)
             //break;
 
             // Inside token
+
+            // New line
+            case STATE_NEWLINE:
+                if (c == ' ') {
+                    (token.value.i)++;
+                }
+                else if (c == '\t' && line == 1) {
+                    //tab_check = 1;
+                }
+                else if (c == '\n'){
+                    column--;
+                    ungetc(c, stdin);
+                    block = 0;
+                    token.value.i = 0;
+                    fill_token(&token, TOK_EOL, line, column, block);
+                    return token;
+                }
+                else {
+                    column--;
+                    ungetc(c, stdin);
+                    block = (unsigned)token.value.i;
+                    fill_token(&token, TOK_EOL, line, column, block);
+                    return token;
+                }
+                break;
 
             // @main
             case STATE_INSIDE_ATMAIN:
@@ -366,13 +375,6 @@ token_t get_token(void)
                     char_push(&token.value.s, (char)c);
                     state = STATE_EXP_SIGN;
                 }
-                /* je to v nakem tom dokumentu ze prej hladovy automat takze to ma byt error az pozdejc nekde
-                else if(isalpha(c) || c == '_') {
-                    fprintf(stderr, "Error: ID starting with zero at line %u, column %u\n", line, column);
-                    fill_token(&token, TOK_ERROR, line, column, block);
-                    token.value.i = 1;
-                    return token;
-                } */
                 else {
                     ungetc(c, stdin);
                     column--;
@@ -607,7 +609,7 @@ token_t get_token(void)
                 else {
                     ungetc(c, stdin);
                     column--;
-                    inside_parenth = 1;
+                    // inside_parenth = 1;
                     fill_token(&token, TOK_L_PARENTH, line, column, block);
                     return token;
                 }

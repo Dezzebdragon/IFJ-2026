@@ -1,10 +1,13 @@
-#include "symtable.h"
+#include <stdlib.h>
+#include <string.h>
+#include <stdio.h>
+#include "sym_tree.h"
 
-/*
-@brief returns height of the node
-@param pointer onto node
-@return height of the node
-*/
+/**
+ * @brief returns height of the node
+ * @param node pointer onto node
+ * @return height of the node
+ */
 static int node_height(tnode *node){
     if(node == NULL){
         return 0;
@@ -12,10 +15,10 @@ static int node_height(tnode *node){
         return node->height;
     }
 }
-/*
-@brief counts height of the tree
-@param pointer onto node
-@return void
+/**
+* @brief counts height of the tree
+* @param pointer onto node
+* @return void
 */
 static void update_height(tnode *node){
     int max = 0;
@@ -26,12 +29,12 @@ static void update_height(tnode *node){
     }
     node->height = max + 1;
 }
-/*
-@brief helper function for rotations, decides whitch side is deeper
-@param pointer onto node
-return int (case of left is deeper returns - value),
- (case of right is deeper returns + value)
-  elsewhere returns 0
+/**
+* @brief helper function for rotations, decides whitch side is deeper
+* @param pointer onto node
+* @return int (case of left is deeper returns - value),
+* (case of right is deeper returns + value)
+*  elsewhere returns 0
   */
 static int balance_factor(tnode *node){
     if(node == NULL){
@@ -40,9 +43,11 @@ static int balance_factor(tnode *node){
         return node_height(node->lPtr) - node_height(node->rPtr);
     }
 }
-/*
-@brief helper function for right rotation of the sym tree
-*/
+/**
+ * @brief helper function for right rotation of the sym tree
+ * @param y root of the subtree to rotate
+ * @return new root of the subtree
+ */
 static tnode* right_rotate(tnode *y){
     tnode *x = y->lPtr;
     y->lPtr = x->rPtr;
@@ -52,9 +57,11 @@ static tnode* right_rotate(tnode *y){
     update_height(x);
     return x;
 }
-/*
-@brief helper function for left rotation of the sym tree
-*/
+/**
+ * @brief helper function for left rotation of the sym tree
+ * @param y root of the subtree to rotate
+ * @return new root of the subtree
+ */
 static tnode* left_rotate(tnode *y){
     tnode *x = y->rPtr;
     y->rPtr = x->lPtr;
@@ -64,9 +71,11 @@ static tnode* left_rotate(tnode *y){
     update_height(x);
     return x;
 }
-/*
-@brief does rotation in caso of disbalance sides of the sym tree
-*/
+/**
+ * @brief does rotation in caso of disbalance sides of the sym tree
+ * @param rootPtr root of the subtree
+ * @return new root of the subtree
+ */
 static tnode* balancer(tnode *rootPtr){
     update_height(rootPtr);
     if(balance_factor(rootPtr) > 1){
@@ -87,10 +96,6 @@ static tnode* balancer(tnode *rootPtr){
         return rootPtr;
     }
 }
-
-//Stack
-// TO DO write this fction
-static bool stack_is_empty(tstack *s);
 
 //creates new empty vv BVS (BST)
 void sym_tree_init(tnode **rootPtr){
@@ -121,26 +126,34 @@ tnode* sym_create_node(char *k, tdata d){
     }
     newPtr->key = malloc(sizeof(char) * (strlen(k) + 1));
     if(newPtr->key == NULL) {
+        free(newPtr);
         return NULL; // error
     }
     strcpy(newPtr->key, k);
     newPtr->data = d;
+    newPtr->data.type = type_copy(d.type);
+    if(newPtr->data.type == NULL 
+    && d.type != NULL){
+        free(newPtr->key);
+        free(newPtr);
+        return NULL;
+        // TO DO: call error
+    }
     newPtr->height = 1;
     newPtr->lPtr = NULL;
     newPtr->rPtr = NULL;
     return newPtr;
-    
 }
 
-tnode* sym_insert(tnode *rootPtr, char *k, tdata d){
+tnode* sym_tree_insert(tnode *rootPtr, char *k, tdata d){
     if(rootPtr == NULL){
         return sym_create_node(k, d);
     } else{
         if(strcmp(k, rootPtr->key) < 0){
-            rootPtr->lPtr = sym_insert(rootPtr->lPtr, k, d);
+            rootPtr->lPtr = sym_tree_insert(rootPtr->lPtr, k, d);
         }else{
             if(strcmp(k, rootPtr->key) > 0){
-                rootPtr->rPtr = sym_insert(rootPtr->rPtr, k, d);
+                rootPtr->rPtr = sym_tree_insert(rootPtr->rPtr, k, d);
             } else{
                 fprintf(stderr, "Dupicite value.\n");
                 return rootPtr;
@@ -159,90 +172,38 @@ tnode* sym_tree_min(tnode *rootPtr){
         return sym_tree_min(rootPtr->lPtr);
     }
 }
+/**
+ * @brief frees all parameters of the symbol (names, types and list elements)
+ *        and sets the parameter list to empty
+ * @param d pointer onto data of the symbol
+ */
+static void param_free(tdata *d){
+    if(d == NULL){
+        return;
+    }
+    param_elem *current = d->params.head_param;
+    while(current != NULL){
+        param_elem *next = current->next_param; 
+        free(current->name);
+        type_free(current->param_type);
+        free(current);
+        current = next;
+    }
+    d->params.head_param = NULL;
+    d->params.num_of_params = 0;
+}
 
 void sym_tree_dispose(tnode **rootPtr){
     if(*rootPtr == NULL){
-
+        // emply tree
         } else {
             tnode *node = *rootPtr; // for better readability
             sym_tree_dispose(&node->lPtr);
             sym_tree_dispose(&node->rPtr);
+            param_free(&node->data);
+            type_free(node->data.type);
             free(node->key);
             free(node);
     *rootPtr = NULL;  
         }
-}
-
-// Stack
-bool stack_is_empty(tstack *s){
-    if(s->topElem == NULL){
-        return true;
-    } else{
-        return false;
-    }
-}
-
-void stack_init(tstack *s){
-    s->topElem = NULL;
-}
-
-void stack_push(tstack* s){
-    tnode *root;
-    sym_tree_init(&root);
-    
-    tstackelem *newElem = malloc(sizeof(tstackelem));
-    if(newElem == NULL) {
-        return; // error
-    }
-    newElem->stack_elem_data = root;
-    newElem->nextElem = s->topElem;
-    s->topElem = newElem;
-}
-
-void stack_dispose(tstack *s){
-    while (stack_is_empty(s) != true){
-        tstackelem *popStackElem = s->topElem;
-        tnode *top_root = popStackElem->stack_elem_data;
-        sym_tree_dispose(&top_root);
-        s->topElem = popStackElem->nextElem;
-        free(popStackElem);
-    }
-}
-
-void stack_pop(tstack *s){
-    if(s->topElem == NULL){
-            // call Error function
-            fprintf(stderr, "Stack is either empty or there only one element in it. \n");
-            return;
-        }
-        tstackelem *popStackElem = s->topElem;
-        tnode *top_root = popStackElem->stack_elem_data;
-        sym_tree_dispose(&top_root);
-        s->topElem = popStackElem->nextElem;
-        free(popStackElem);
-}
-
-tnode** stack_top(tstack *s){
-    if(stack_is_empty(s) == false){
-        return &(s->topElem->stack_elem_data);
-    }
-    fprintf(stderr, "Stack is empty ! \n");
-    return NULL;
-}
-
-tdata* stack_search(tstack *s, char *k){
-    tnode *top_root;
-    tdata *current_data;
-    tstackelem *current_stack_elem = s->topElem;
-
-    while (current_stack_elem != NULL){
-        top_root = current_stack_elem->stack_elem_data;
-        
-        current_data = sym_tree_search(top_root, k);
-        if(current_data != NULL){
-            return current_data;
-        }
-        current_stack_elem = current_stack_elem->nextElem;
-    }
-    return NULL;
 }

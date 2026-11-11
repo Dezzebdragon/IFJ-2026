@@ -7,753 +7,589 @@ Author: Daniel Christopher Vuckan (xvuckad00)
 #define PARSER_H
 
 #include "list.h"
-#include "lexer.h"
+#include "ast.h"
 #include <stdio.h>
 #include <stdbool.h>
 
-/**
- * @brief categorizes EOL token to SAME, IN, OUT for block indent dedent logic 
- * @param t EOL token to be categorized based on value.i 
- * @return returns token/s based on value.i
- */
-token_t eol_type(token_t *t);
+typedef enum eol_rule_t {
+    EOL_FORBIDDEN,
+    EOL_OPTIONAL,
+    EOL_REQUIRED
+} eol_rule_t;
+
+//exit codes defined in specification (section 6)
+typedef enum {
+    ERR_OK       = 0,  // translation finished without error
+    ERR_LEX      = 1,  // lexical error
+    ERR_SYNTAX   = 2,  // syntax error
+    ERR_UNDEF    = 3,  // undefined function/variable/type, missing @main
+    ERR_REDEF    = 4,  // redefinition of function/variable/type
+    ERR_ARGS     = 5,  // wrong number/type of arguments, invalid @main params
+    ERR_TYPE     = 6,  // type compatibility / type inference error
+    ERR_CONST    = 7,  // assignment to immutable variable or parameter
+    ERR_SEM      = 10, // other semantic errors
+    ERR_INTERNAL = 99  // internal compiler error (e.g. malloc failure)
+} err_code_t;
+
+// ------------------------------------------------------------------
+// helper functions
+// ------------------------------------------------------------------
 
 /**
- * @brief provides next token to parser
- * @return returns next token from lexer
+ * @brief deallocates all data structures (symtable, AST) before exit
+ */
+void program_end();
+
+/**
+ * @brief writes error message on stderr and exits program with given exit code
+ * @param err exit code (see err_code_t)
+ * @param msg error message
+ */
+void exit_error(err_code_t err, char *msg);
+
+/**
+ * @brief prints token (name, value, position) on stderr, used for debugging
+ * @param t token to be printed
+ */
+void printT(token_t t);
+
+/**
+ * @brief provides next token to parser, loads following token into peek_token
+ * @return token that was in peek_token before the call
  */
 token_t next_token();
 
 /**
- * @brief 
- * 1. <program> -> <prolog> <Mdef> EOF
- * 
- * @param l list of tokens
- * @return returns true if tokens follow procedure defined above
+ * @brief checks if token is given keyword
+ * @param k expected keyword
+ * @param t checked token
+ * @return true if token is keyword k
  */
-bool n_prog(dll_t *l);
+bool t_keyword(keyword_t k, token_t t);
 
 /**
- * @brief 
- * 2. <prolog> -> import ID . * (ID == ifj26)
- * 
- * @param l list of tokens
- * @return returns true if tokens follow procedure defined above
+ * @brief checks if token is identifier (with given name)
+ * @param id expected name, NULL = any identifier
+ * @param t checked token
+ * @return true if token is identifier (named id)
  */
-bool n_prolog(dll_t *l);
+bool t_id(char *id, token_t t);
 
 /**
- * @brief 
- * 3. <Mdef> -> EOL_SAME <def> <Mdef>
- * 4. <Mdef> -> e
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief checks if token is given symbol
+ * @param n expected token name
+ * @param t checked token
+ * @return true if token is n
  */
-bool n_mdef(dll_t *l);
+bool t_symbol(tok_name_t n, token_t t);
 
-/**
- * @brief 
- * 5. <def> -> <main> <deffunkcie>
- * 6. <def> -> type ID = <union>
- * 7. <def> -> case class ID ( <params> )
- * 8. <def> -> extension ( <param> ) EOL_IN <deffunkcie> <Mdeffunkcie> EOL_OUT
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
- */
-bool n_def(dll_t *l);
+// ------------------------------------------------------------------
+// program and definitions
+// ------------------------------------------------------------------
 
 /**
- * @brief 
- * 9. <main> -> @main <EOL>
- * 10. <main> -> e
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <program> -> <prolog> <Mdef> EOF
+ * fills root program node with definitions
+ * @param root program node
  */
-bool n_main(dll_t *l);
+void n_prog(ast_t *root);
 
 /**
- * @brief 
- * 11. <EOL> -> EOL_SAME
- * 12. <EOL> -> e
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <prolog> -> import ID . *
  */
-bool n_eol(dll_t *l);
+void n_prol();
 
 /**
- * @brief 
- * 13. <Mdeffunkcie> -> EOL_SAME <deffunkcie> <Mdeffunkcie>
- * 14. <Mdeffunkcie> -> e
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <Mdef> -> EOL <def> <Mdef>
+ *        <Mdef> -> e
+ * appends each definition to list of definitions in root node
+ * @param root program node
  */
-bool n_mdeffunkcie(dll_t *l);
+void n_mdef(ast_t *root);
 
 /**
- * @brief 
- * 15. <deffunkcie> -> def ID <Mparams> <type> = <telo/vyraz>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow procedure defined above
+ * @brief <def> -> <main> <deffunkcie>
+ *        <def> -> type ID = <union>
+ *        <def> -> case class ID ( <params> )
+ * creates a function, type alias or case class node
+ * @return created definition node
  */
-bool n_deffunkcie(dll_t *l);
+ast_t *n_def();
 
 /**
- * @brief 
- * 16. <Mparams> -> ( <params> ) <Mparams>
- * 17. <Mparams> -> e
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <main> -> @main <mainNL>
+ *        <main> -> e
+ * @return true if function is marked @main
  */
-bool n_mparams(dll_t *l);
+bool n_main();
 
 /**
- * @brief 
- * 18. <union> -> <datatypes> <Nunion>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow procedure defined above
+ * @brief <mainNL> -> EOL
+ *        <mainNL> -> e
  */
-bool n_union(dll_t *l);
+void n_mainnl();
 
 /**
- * @brief 
- * 19. <Nunion> -> | <datatypes> <Nunion>
- * 20. <Nunion> -> e
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <deffunkcie> -> def ID ( <params> ) <type> = <telo/vyraz>
+ * fills function node with name, params, return type and body
+ * @param funk function node created by n_def
  */
-bool n_nunion(dll_t *l);
+void n_deffunkcie(ast_t *funk);
 
-/**
- * @brief 
- * 21. <datatypes> -> Int
- * 22. <datatypes> -> Double
- * 23. <datatypes> -> String
- * 24. <datatypes> -> Unit
- * 25. <datatypes> -> Boolean
- * 26. <datatypes> -> ID
- * 27. <datatypes> -> List [ <union> ]
- * 28. <datatypes> -> ( <list> ) => <datatypes>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
- */
-bool n_datatypes(dll_t *l);
+// ------------------------------------------------------------------
+// types
+// ------------------------------------------------------------------
 
 /**
- * @brief 
- * 29. <list> -> <union> <Nlist>
- * 30. <list> -> e
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <union> -> <datatypes> <Nunion>
+ * @return single type, or union type when '|' is used
  */
-bool n_list(dll_t *l);
+type_t *n_union();
 
 /**
- * @brief 
- * 31. <Nlist> -> , <union> <Nlist>
- * 32. <Nlist> -> e
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <Nunion> -> | <datatypes> <Nunion>
+ *        <Nunion> -> e
+ * @param u union type the members are appended to
  */
-bool n_nlist(dll_t *l);
+void n_nunion(type_t *u);
 
 /**
- * @brief 
- * 33. <type> -> : <union>
- * 34. <type> -> e
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <datatypes> -> Int
+ *        <datatypes> -> Double
+ *        <datatypes> -> String
+ *        <datatypes> -> Unit
+ *        <datatypes> -> Boolean
+ *        <datatypes> -> ID
+ * @return created type
  */
-bool n_type(dll_t *l);
+type_t *n_datatypes();
 
 /**
- * @brief 
- * 35. <params> -> <param> <Nparam>
- * 36. <params> -> e
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <type> -> : <union>
+ *        <type> -> e
+ * @return declared type, NULL if type is not declared (inferred)
  */
-bool n_params(dll_t *l);
+type_t *n_type();
 
-/**
- * @brief 
- * 37. <param> -> ID : <union>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow procedure defined above
- */
-bool n_param(dll_t *l);
+// ------------------------------------------------------------------
+// parameters
+// ------------------------------------------------------------------
 
 /**
- * @brief 
- * 38. <Nparam> -> , <params>
- * 39. <Nparam> -> e
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <params> -> <param> <Nparam>
+ *        <params> -> e
+ * creates a parameter node and appends to list of params in parent node
+ * @param param head of params list in parent node
  */
-bool n_nparam(dll_t *l);
+void n_params(ast_t **param);
 
 /**
- * @brief 
- * 40. <telo/vyraz> -> <blok>
- * 41. <telo/vyraz> -> <vyraz>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <param> -> ID : <union>
+ * creates a parameter node with name and type
+ * @return created parameter node
  */
-bool n_telo_vyraz(dll_t *l);
+ast_t *n_param();
 
 /**
- * @brief 
- * 42. <blok> -> EOL_IN <riadok> <Mriadok> EOL_OUT
- * 
- * @param l list of tokens
- * @return returns true if tokens follow procedure defined above
+ * @brief <Nparam> -> , <params>
+ *        <Nparam> -> e
+ * @param param head of params list in parent node
  */
-bool n_blok(dll_t *l);
+void n_nparam(ast_t **param);
 
-/**
- * @brief 
- * 43. <Mriadok> -> EOL_SAME <riadok> <Mriadok>
- * 44. <Mriadok> -> e
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
- */
-bool n_mriadok(dll_t *l);
+// ------------------------------------------------------------------
+// blocks and statements
+// ------------------------------------------------------------------
 
 /**
- * @brief 
- * 45. <riadok> -> <prikaz> <Mprikaz>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow procedure defined above
+ * @brief <telo/vyraz> -> <blok>
+ *        <telo/vyraz> -> <vyraz>
+ * @return block or expression node
  */
-bool n_riadok(dll_t *l);
+ast_t *n_telo_vyraz();
 
 /**
- * @brief 
- * 46. <Mprikaz> -> ; <prikaz> <Mprikaz>
- * 47. <Mprikaz> -> e
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <blok> -> INDENT <riadok> <Mriadok> DEDENT
+ * creates a block node and fills it with statements
+ * @return created block node
  */
-bool n_mprikaz(dll_t *l);
+ast_t *n_blok();
 
 /**
- * @brief 
- * 48. <prikaz> -> val ID <type> = <telo/vyraz>
- * 49. <prikaz> -> var ID <type> = <telo/vyraz>
- * 50. <prikaz> -> while <vyraz> do <blok>
- * 51. <prikaz> -> <for>
- * 52. <prikaz> -> <jedenprikaz>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <Mriadok> -> EOL <riadok> <Mriadok>
+ *        <Mriadok> -> e
+ * @param list head of statements list in block node
  */
-bool n_prikaz(dll_t *l);
+void n_mriadok(ast_t **list);
 
 /**
- * @brief 
- * 53. <telo/prikaz> -> <blok>
- * 54. <telo/prikaz> -> <jedenprikaz>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <riadok> -> <prikaz> <Mprikaz>
+ * appends statements of line to list of statements in block node
+ * @param list head of statements list in block node
  */
-bool n_telo_prikaz(dll_t *l);
+void n_riadok(ast_t **list);
 
 /**
- * @brief 
- * 55. <jedenprikaz> -> <ifprikaz>
- * 56. <jedenprikaz> -> <jednoduchy>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <Mprikaz> -> ; <prikaz> <Mprikaz>
+ *        <Mprikaz> -> e
+ * appends statement to list of statements in block node
+ * @param list head of statements list in block node
  */
-bool n_jedenprikaz(dll_t *l);
+void n_mprikaz(ast_t **list);
 
 /**
- * @brief 
- * 57. <telo/then> -> <blok>
- * 58. <telo/then> -> <jedenprikazU>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <prikaz> -> val ID <type> = <telo/vyraz>
+ *        <prikaz> -> var ID <type> = <telo/vyraz>
+ *        <prikaz> -> while <vyraz> do <blok>
+ *        <prikaz> -> <for>
+ *        <prikaz> -> <jedenprikaz>
+ * creates a val, var or while node and fills with data
+ * @return created statement node
  */
-bool n_telo_then(dll_t *l);
+ast_t *n_prikaz();
 
 /**
- * @brief 
- * 59. <jedenprikazU> -> <ifuplny>
- * 60. <jedenprikazU> -> <jednoduchy>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <telo/prikaz> -> <blok>
+ *        <telo/prikaz> -> <jedenprikaz>
+ * @return block or statement node
  */
-bool n_jedenprikazu(dll_t *l);
+ast_t *n_telo_prikaz();
 
 /**
- * @brief 
- * 61. <jednoduchy> -> ID <poID>
- * 62. <jednoduchy> -> return <Rvyraz>
- * 63. <jednoduchy> -> <vyrazNeIDIf>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <jedenprikaz> -> <ifprikaz>
+ *        <jedenprikaz> -> <jednoduchy>
+ * @return statement node
  */
-bool n_jednoduchy(dll_t *l);
+ast_t *n_jedenprikaz();
 
 /**
- * @brief 
- * 64. <poID> -> = <vyraz>
- * 65. <poID> -> <zvysok>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <telo/then> -> <blok>
+ *        <telo/then> -> <jedenprikazU>
+ * @return block or statement node
  */
-bool n_poid(dll_t *l);
+ast_t *n_telo_then();
 
 /**
- * @brief 
- * 66. <Rvyraz> -> <vyraz>
- * 67. <Rvyraz> -> e
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <jedenprikazU> -> <ifuplny>
+ *        <jedenprikazU> -> <jednoduchy>
+ * @return statement node
  */
-bool n_rvyraz(dll_t *l);
+ast_t *n_jedenprikazu();
 
 /**
- * @brief 
- * 68. <ifprikaz> -> if <vyraz> then <telo/then> <else>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow procedure defined above
+ * @brief <jednoduchy> -> ID <poID>
+ *        <jednoduchy> -> return <Rvyraz>
+ *        <jednoduchy> -> <vyrazNeIDIf>
+ * creates a return node and fills with returned value
+ * @return statement or expression node
  */
-bool n_ifprikaz(dll_t *l);
+ast_t *n_jednoduchy();
 
 /**
- * @brief 
- * 69. <else> -> else <telo/prikaz>
- * 70. <else> -> e
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <poID> -> = <vyraz>
+ *        <poID> -> <zvysok>
+ * creates an assign node, or an ID node passed on as start of expression
+ * @param id already consumed ID token
+ * @return assign or expression node
  */
-bool n_else(dll_t *l);
+ast_t *n_poid(token_t id);
 
 /**
- * @brief 
- * 71. <ifuplny> -> if <vyraz> then <telo/then> else <telo/then>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow procedure defined above
+ * @brief <Rvyraz> -> <vyraz>
+ *        <Rvyraz> -> e
+ * @return returned expression, NULL if return has no value
  */
-bool n_ifuplny(dll_t *l);
+ast_t *n_rvyraz();
 
-/**
- * @brief 
- * 72. <ifhodnota> -> if <vyraz> then <telo/vyraz> else <telo/vyraz>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow procedure defined above
- */
-bool n_ifhodnota(dll_t *l);
+// ------------------------------------------------------------------
+// if
+// ------------------------------------------------------------------
 
 /**
- * @brief 
- * 73. <for> -> for <forheader> do <telo/prikaz>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow procedure defined above
+ * @brief <ifprikaz> -> if <vyraz> then <telo/then> <else>
+ * creates an if node with optional else branch
+ * @return created if node
  */
-bool n_for(dll_t *l);
+ast_t *n_ifprikaz();
 
 /**
- * @brief 
- * 74. <forheader> -> <generator> <guard>
- * 75. <forheader> -> EOL_IN <generator> <Mguard> EOL_OUT EOL_SAME
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <else> -> else <telo/prikaz>
+ *        <else> -> e
+ * fills else branch of if node
+ * @param ifn if node
  */
-bool n_forheader(dll_t *l);
+void n_else(ast_t *ifn);
 
 /**
- * @brief 
- * 76. <Mguard> -> EOL_SAME if <vyraz> <Mguard>
- * 77. <Mguard> -> e
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <ifuplny> -> if <vyraz> then <telo/then> else <telo/then>
+ * creates an if node with mandatory else branch
+ * @return created if node
  */
-bool n_mguard(dll_t *l);
+ast_t *n_ifuplny();
 
 /**
- * @brief 
- * 78. <guard> -> if <vyraz> <guard>
- * 79. <guard> -> e
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <ifhodnota> -> if <vyraz> then <telo/vyraz> else <telo/vyraz>
+ * creates an if node used as value (is_expr)
+ * @return created if node
  */
-bool n_guard(dll_t *l);
+ast_t *n_ifhodnota();
 
-/**
- * @brief 
- * 80. <generator> -> ID <- <vyraz> <range>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow procedure defined above
- */
-bool n_generator(dll_t *l);
+// ------------------------------------------------------------------
+// for
+// ------------------------------------------------------------------
 
 /**
- * @brief 
- * 81. <range> -> to <vyraz> <by>
- * 82. <range> -> until <vyraz> <by>
- * 83. <range> -> e
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <for> -> for <forheader> do <telo/prikaz>
+ * creates a for node and fills with header and body
+ * @return created for node
  */
-bool n_range(dll_t *l);
+ast_t *n_for();
 
 /**
- * @brief 
- * 84. <by> -> by <vyraz>
- * 85. <by> -> e
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <forheader> -> <generator> <guard>
+ *        <forheader> -> INDENT <generator> <Mguard> DEDENT EOL
+ * fills for node with generator and guards
+ * @param loop for node
  */
-bool n_by(dll_t *l);
+void n_forheader(ast_t *loop);
 
 /**
- * @brief 
- * 86. <vyraz> -> <ifhodnota>
- * 87. <vyraz> -> ID <zvysok>
- * 88. <vyraz> -> <vyrazNeIDIf>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <Mguard> -> EOL if <vyraz> <Mguard>
+ *        <Mguard> -> e
+ * appends guard expression to list of guards in for node
+ * @param list head of guards list in for node
  */
-bool n_vyraz(dll_t *l);
+void n_mguard(ast_t **list);
 
 /**
- * @brief 
- * 89. <vyrazNeIDIf> -> ( <zatvorka>
- * 90. <vyrazNeIDIf> -> <literal> <zvysok>
- * 91. <vyrazNeIDIf> -> List <zvysok>
- * 92. <vyrazNeIDIf> -> <unar> <unarny> <Norvyraz> <match>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <guard> -> if <vyraz> <guard>
+ *        <guard> -> e
+ * appends guard expression to list of guards in for node
+ * @param list head of guards list in for node
  */
-bool n_vyrazneidif(dll_t *l);
+void n_guard(ast_t **list);
 
 /**
- * @brief 
- * 93. <zatvorka> -> ) <poprazdnej>
- * 94. <zatvorka> -> ID <zatvorkaID>
- * 95. <zatvorka> -> <ifhodnota> <range> ) <zvysok>
- * 96. <zatvorka> -> <vyrazNeIDIf> <range> ) <zvysok>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <generator> -> ID <- <vyraz> <range>
+ * fills for node with loop variable and start of range
+ * @param loop for node
  */
-bool n_zatvorka(dll_t *l);
+void n_generator(ast_t *loop);
 
 /**
- * @brief 
- * 97. <poprazdnej> -> => <telo/vyraz>
- * 98. <poprazdnej> -> <zvysok>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <range> -> ID <vyraz> <by>
+ * fills for node with end of range and inclusive (to / until)
+ * @param loop for node
  */
-bool n_poprazdnej(dll_t *l);
+void n_range(ast_t *loop);
 
 /**
- * @brief 
- * 99. <zatvorkaID> -> : <union> <Nparam> ) => <telo/vyraz>
- * 100. <zatvorkaID> -> <zvysok> <range> ) <zvysok>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <by> -> ID <vyraz>
+ *        <by> -> e
+ * fills for node with step, NULL = default 1
+ * @param loop for node
  */
-bool n_zatvorkaid(dll_t *l);
+void n_by(ast_t *loop);
 
-/**
- * @brief 
- * 101. <zvysok> -> <metoda> <Norvyraz> <match>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow procedure defined above
- */
-bool n_zvysok(dll_t *l);
+// ------------------------------------------------------------------
+// match
+// ------------------------------------------------------------------
 
 /**
- * @brief 
- * 102. <match> -> match EOL_IN <case> <Mcase> EOL_OUT
- * 103. <match> -> e
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <match> -> match INDENT <case> <Mcase> DEDENT
+ *        <match> -> e
+ * creates a match node and fills with matched value and cases
+ * @param value already parsed expression before match
+ * @return match node, or value when there is no match
  */
-bool n_match(dll_t *l);
+ast_t *n_match(ast_t *value);
 
 /**
- * @brief 
- * 104. <Mcase> -> EOL_SAME <case> <Mcase>
- * 105. <Mcase> -> e
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <Mcase> -> EOL <case> <Mcase>
+ *        <Mcase> -> e
+ * appends case node to list of cases in match node
+ * @param list head of cases list in match node
  */
-bool n_mcase(dll_t *l);
+void n_mcase(ast_t **list);
 
 /**
- * @brief 
- * 106. <case> -> case <vzor> <ifvyraz> => <vyraz>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow procedure defined above
+ * @brief <case> -> case <vzor> <ifvyraz> => <vyraz>
+ * creates a case node and fills with pattern, guard and body
+ * @return created case node
  */
-bool n_case(dll_t *l);
+ast_t *n_case();
 
 /**
- * @brief 
- * 107. <ifvyraz> -> if <orvyraz>
- * 108. <ifvyraz> -> e
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <ifvyraz> -> if <orvyraz>
+ *        <ifvyraz> -> e
+ * @return guard expression, NULL if case has no guard
  */
-bool n_ifvyraz(dll_t *l);
+ast_t *n_ifvyraz();
 
 /**
- * @brief 
- * 109. <vzor> -> <literal>
- * 110. <vzor> -> _
- * 111. <vzor> -> ID <Nvzor>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <vzor> -> <literal>
+ *        <vzor> -> _
+ *        <vzor> -> ID <Nvzor>
+ * creates a literal or wildcard pattern node
+ * @return pattern node
  */
-bool n_vzor(dll_t *l);
+ast_t *n_vzor();
 
 /**
- * @brief 
- * 112. <Nvzor> -> : <datatypes>
- * 113. <Nvzor> -> ( <Vargs> )
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <Nvzor> -> : <datatypes>
+ *        <Nvzor> -> ( <Vargs> )
+ * creates a typed or class pattern node
+ * @param id already consumed ID token of <vzor>
+ * @return created pattern node
  */
-bool n_nvzor(dll_t *l);
+ast_t *n_nvzor(token_t id);
 
 /**
- * @brief 
- * 114. <Vargs> -> ID <NVargs>
- * 115. <Vargs> -> e
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <Vargs> -> ID <NVargs>
+ *        <Vargs> -> e
+ * creates an ID node and appends to list of fields in class pattern node
+ * @param list head of fields list in class pattern node
  */
-bool n_vargs(dll_t *l);
+void n_vargs(ast_t **list);
 
 /**
- * @brief 
- * 116. <NVargs> -> , ID <NVargs>
- * 117. <NVargs> -> e
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <NVargs> -> , ID <NVargs>
+ *        <NVargs> -> e
+ * creates an ID node and appends to list of fields in class pattern node
+ * @param list head of fields list in class pattern node
  */
-bool n_nvargs(dll_t *l);
+void n_nvargs(ast_t **list);
+
+// ------------------------------------------------------------------
+// expressions (precedence module)
+// ------------------------------------------------------------------
 
 /**
- * @brief 
- * 118. <orvyraz> -> <unarny> <Norvyraz>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow procedure defined above
+ * @brief <vyraz> -> <ifhodnota>
+ *        <vyraz> -> ID <zvysok>
+ *        <vyraz> -> <vyrazNeIDIf>
+ * @return expression node
  */
-bool n_orvyraz(dll_t *l);
+ast_t *n_vyraz();
 
 /**
- * @brief 
- * 119. <Norvyraz> -> <operator> <unarny> <Norvyraz>
- * 120. <Norvyraz> -> e
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <vyrazNeIDIf> -> ( <zatvorka>
+ *        <vyrazNeIDIf> -> <literal> <zvysok>
+ *        <vyrazNeIDIf> -> <unar> <unarny> <Norvyraz> <match>
+ * @return expression node
  */
-bool n_norvyraz(dll_t *l);
+ast_t *n_vyraz_ne_id_if();
 
 /**
- * @brief 
- * 121. <unarny> -> <unar> <unarny>
- * 122. <unarny> -> <operand>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <zatvorka> -> ) <zvysok>
+ *        <zatvorka> -> <vyraz> ) <zvysok>
+ * @return expression node
  */
-bool n_unarny(dll_t *l);
+ast_t *n_zatvorka();
 
 /**
- * @brief 
- * 123. <unar> -> -
- * 124. <unar> -> !
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <zvysok> -> <metoda> <Norvyraz> <match>
+ * @param left already parsed start of expression
+ * @return expression node
  */
-bool n_unar(dll_t *l);
+ast_t *n_zvysok(ast_t *left);
 
 /**
- * @brief 
- * 125. <operator> -> *
- * 126. <operator> -> /
- * 127. <operator> -> +
- * 128. <operator> -> -
- * 129. <operator> -> <
- * 130. <operator> -> <=
- * 131. <operator> -> >
- * 132. <operator> -> >=
- * 133. <operator> -> ==
- * 134. <operator> -> !=
- * 135. <operator> -> ++
- * 136. <operator> -> &&
- * 137. <operator> -> ||
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <orvyraz> -> <unarny> <Norvyraz>
+ * @return expression node
  */
-bool n_operator(dll_t *l);
+ast_t *n_orvyraz();
 
 /**
- * @brief 
- * 138. <operand> -> <term> <metoda>
- * 
- * @param l list of tokens
- * @return returns true if tokens follow procedure defined above
+ * @brief <Norvyraz> -> <operator> <unarny> <Norvyraz>
+ *        <Norvyraz> -> e
+ * @param left already parsed left operand
+ * @return expression node
  */
-bool n_operand(dll_t *l);
+ast_t *n_norvyraz(ast_t *left);
 
 /**
- * @brief 
- * 139. <term> -> <literal>
- * 140. <term> -> ID
- * 141. <term> -> ( <Iterm> )
- * 142. <term> -> List
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <unarny> -> <unar> <unarny>
+ *        <unarny> -> <operand>
+ * @return expression node
  */
-bool n_term(dll_t *l);
+ast_t *n_unarny();
 
 /**
- * @brief 
- * 143. <Iterm> -> <vyraz> <range>
- * 144. <Iterm> -> e
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <unar> -> -
+ *        <unar> -> !
+ * @return unary operator token name
  */
-bool n_iterm(dll_t *l);
+tok_name_t n_unar();
 
 /**
- * @brief 
- * 145. <metoda> -> . ID <metoda>
- * 146. <metoda> -> ( <args> ) <metoda>
- * 147. <metoda> -> e
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <operator> -> *
+ *        <operator> -> /
+ *        <operator> -> +
+ *        <operator> -> -
+ *        <operator> -> <
+ *        <operator> -> <=
+ *        <operator> -> >
+ *        <operator> -> >=
+ *        <operator> -> ==
+ *        <operator> -> !=
+ *        <operator> -> &&
+ *        <operator> -> ||
+ * @return binary operator token name
  */
-bool n_metoda(dll_t *l);
+tok_name_t n_operator();
 
 /**
- * @brief 
- * 148. <args> -> <vyraz> <Narg>
- * 149. <args> -> e
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <operand> -> <term> <metoda>
+ * @return expression node
  */
-bool n_args(dll_t *l);
+ast_t *n_operand();
 
 /**
- * @brief 
- * 150. <Narg> -> , <args>
- * 151. <Narg> -> e
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <term> -> <literal>
+ *        <term> -> ID
+ *        <term> -> ( <Iterm> )
+ * @return expression node
  */
-bool n_narg(dll_t *l);
+ast_t *n_term();
 
 /**
- * @brief 
- * 152. <literal> -> true
- * 153. <literal> -> false
- * 154. <literal> -> INT
- * 155. <literal> -> DOUBLE
- * 156. <literal> -> STRING
- * 
- * @param l list of tokens
- * @return returns true if tokens follow one of the procedures defined above
+ * @brief <Iterm> -> <vyraz>
+ *        <Iterm> -> e
+ * @return expression node, NULL for ()
  */
-bool n_literal(dll_t *l);
+ast_t *n_iterm();
 
 /**
- * @brief used for terminal EOL and block
- * @param l list of tokens 
- * @param type type of EOL indicating blok
- * @return returns true if first token in list is EOL and has correct block property
+ * @brief <metoda> -> . ID <metoda>
+ *        <metoda> -> ( <args> ) <metoda>
+ *        <metoda> -> e
+ * @param left already parsed object or function
+ * @return member / call node, or left when there is no member or call
  */
-bool t_eol(dll_t *l, int type);
+ast_t *n_metoda(ast_t *left);
 
 /**
- * @brief used for terminal keyword
- * @param l list of tokens 
- * @param k type of keyword
- * @return returns true if first token in list is KEYWORD and is the correct type
+ * @brief <args> -> <vyraz> <Narg>
+ *        <args> -> e
+ * @param list head of args list in call node
  */
-bool t_keyword(dll_t *l, keyword_t k);
+void n_args(ast_t **list);
 
 /**
- * @brief used for terminal id
- * @param l list of tokens 
- * @param id used for specifying the id (NULL if not needed)
- * @return returns true if first token in list is ID and is the specific string
+ * @brief <Narg> -> , <args>
+ *        <Narg> -> e
+ * @param list head of args list in call node
  */
-bool t_id(dll_t *l, char *id);
+void n_narg(ast_t **list);
 
 /**
- * @brief used for terminal
- * @param l list of tokens 
- * @param t name of token
- * @return returns true if first token in list is correct type
+ * @brief <literal> -> BOOL
+ *        <literal> -> INT
+ *        <literal> -> DOUBLE
+ *        <literal> -> STRING
+ * @return literal node
  */
-bool t_symbol(dll_t *l, tok_name_t t);
+ast_t *n_literal();
 
 #endif

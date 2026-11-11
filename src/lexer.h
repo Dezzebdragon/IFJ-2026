@@ -36,6 +36,7 @@ typedef enum {
     STATE_EXP_US,
     STATE_EXP_SIGN,
     STATE_DOT,
+    STATE_NEWLINE,
 
 } state_t; // mealy finite state machine
 
@@ -55,7 +56,6 @@ typedef enum {
     TOK_EQUALS, // '=='
     TOK_COLON, // ':'
     TOK_SEMICOLON, // ';'
-    //TOK_AND_1, // '&'
     TOK_AND, // '&&'
     TOK_OR_1, // '|'
     TOK_OR_2, // '||'
@@ -79,15 +79,11 @@ typedef enum {
     TOK_DOT, // '.'
     TOK_BOOL, // true, false
     TOK_DOT_STAR, // '.*' (import ifj26.*)
-    
-
     TOK_ID, // my_variable
     TOK_STRING_LIT, // "ahoj\n"
     TOK_KEYWORD, // "if"
-
     TOK_INT_LIT, // 123
     TOK_DOUBLE_LIT, // 123e-45
-    
 } tok_name_t;
 
 typedef enum {

@@ -4,831 +4,1453 @@ Varianta: vv-BVS
 Author: Daniel Christopher Vuckan (xvuckad00)
 */
 #include "parser.h"
+#include <string.h>
+#include "sym_table.h"
+#include "ast.h"
 
-/* TODO
-token_t eol_type(token_t *t){
-    //EOL SAME
-    if (t->value.i == 0){
-        
-    }
-    //EOL IN
-    if (t->value.i == 1){
-        
-    }
-    //EOL OUT
-    if (t->value.i == 2){
-        
-    }
+static token_t peek_token;
+static tstack s;
+static ast_t prog;
+
+void program_end(){
+    //dealocates data structs TODO
+    sym_dispose(&s);
+    ast_dispose(&prog);
 }
-*/
+
+void exit_error(err_code_t err, char *msg){
+    program_end();
+    fprintf(stderr, "Error %d: %s\n",
+            err, msg);
+    exit(err);
+}
 
 token_t next_token(){
+    token_t tmp = peek_token;
     token_t t = get_token();
-    if (t.name == TOK_EOL){
-        return eol_type(&t);
+    if (t.name == TOK_ERROR){
+        exit_error(ERR_LEX, "unrecognised symbol");
     }
-    return t;
+    peek_token = t;
+    return tmp;
 }
 
-// all terminal instances
-
-bool t_eol(dll_t *l, int type){
-    if (dll_get_value(l).name == TOK_EOL && dll_get_value(l).value.i == type){
-        dll_next(l);
-        return true;
-    }else{
-        return error(2);
-    }
-}
-
-bool t_keyword(dll_t *l, keyword_t k){
-    if (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == k){
-        dll_next(l);
+bool t_keyword(keyword_t k,  token_t t){
+    if (t.name == TOK_KEYWORD && t.value.k == k){
         return true;
     }else {
-        return error(2);
+        return false;
     }
 }
 
-bool t_id(dll_t *l, char *id){
-    if (dll_get_value(l).name == TOK_ID){
+//TODO SYMTABLE
+bool t_id(char *id,  token_t t){
+    if (t.name == TOK_ID){
         if (id != NULL){
-            if (strcmp(dll_get_value(l).value.s.data, id)){
-                dll_next(l);
-                return true;
+            if (strcmp(t.value.s.data, id)){ //returns 0 if true
+                return false;
             }else{
-                return error(2);
+                return true;
             }
         }
-        dll_next(l);
         return true;
     }else {
-        return error(2);
+        return false;
     }
 }
 
-bool t_symbol(dll_t *l, tok_name_t t){
-    if (dll_get_value(l).name == t){
-        dll_next(l);
+bool t_symbol(tok_name_t n, token_t t){
+    if (t.name == n){
         return true;
     }else {
-        return error(2);
+        return false;
     }
 }
 
-//all nonterminal instances
-
-bool n_prog(dll_t *l){
-    return (n_prolog(l) && n_mdef(l) && t_symbol(l, TOK_EOF));
+ast_t *n_vyraz_ne_id_if(){
+    //TODO precedencna
+    return NULL;
 }
 
-bool n_prolog(dll_t *l){
-    
-    return (t_keyword(l, IMPORT) && t_id(l, "ifj26") && t_symbol(l, TOK_DOT) && t_symbol(l, TOK_STAR));
+ast_t *n_zatvorka(){
+    //TODO precedencna
+    return NULL;
 }
 
-bool n_mdef(dll_t *l){
-    if (dll_get_value(l).name == TOK_EOF){
-        return true;
-    }else if (dll_get_value(l).name == TOK_EOL){
-        return t_eol(l, SAME) && n_def(l) && n_mdef(l);
-    }else{
-        return error(2);
-
-    }
+ast_t *n_zvysok(ast_t *left){
+    //TODO precedencna
+    (void)left;
+    return NULL;
 }
 
-bool n_def(dll_t *l){
-    if(dll_get_value(l).name == TOK_ATMAIN || dll_get_value(l).value.k == DEF){
-        return n_main(l) && n_deffunkcie(l);
-    }else if(dll_get_value(l).value.k == TYPE){
-        return t_keyword(l, TYPE) && t_id(l, NULL) && t_symbol(l, TOK_ASSIGN) && n_union(l);
-    }else if(dll_get_value(l).value.k == EXTENSION){
-        return t_keyword(l, EXTENSION) && t_symbol(l, TOK_L_PARENTH) && n_param(l) && t_symbol(l, TOK_R_PARENTH) && t_eol(l, IN) && n_deffunkcie(l) && n_mdeffunkcie(l);
-    }else if(dll_get_value(l).value.k == CASE){
-        return t_keyword(l, CASE) && t_keyword(l, CLASS) && t_id(l, NULL) && t_symbol(l, TOK_L_PARENTH) && n_params(l) && t_symbol(l, TOK_R_PARENTH);
-    }else{
-        return error(2);
-    }
-
+ast_t *n_orvyraz(){
+    //TODO precedencna
+    return NULL;
 }
 
-bool n_main(dll_t*l){
-    if (dll_get_value(l).name == TOK_ATMAIN)
+ast_t *n_norvyraz(ast_t *left){
+    //TODO precedencna
+    (void)left;
+    return NULL;
+}
+
+ast_t *n_unarny(){
+    //TODO precedencna
+    return NULL;
+}
+
+tok_name_t n_unar(){
+    //TODO precedencna
+    return TOK_ERROR;
+}
+
+tok_name_t n_operator(){
+    //TODO precedencna
+    return TOK_ERROR;
+}
+
+ast_t *n_operand(){
+    //TODO precedencna
+    return NULL;
+}
+
+ast_t *n_term(){
+    //TODO precedencna
+    return NULL;
+}
+
+ast_t *n_iterm(){
+    //TODO precedencna
+    return NULL;
+}
+
+ast_t *n_metoda(ast_t *left){
+    //TODO precedencna
+    (void)left;
+    return NULL;
+}
+
+void n_args(ast_t **list){
+    //TODO precedencna
+    (void)list;
+}
+
+void n_narg(ast_t **list){
+    //TODO precedencna
+    (void)list;
+}
+
+ast_t *n_literal(){
+    //TODO precedencna
+    return NULL;
+}
+
+ast_t *n_vyraz(){
+    //TODO precedencna
+    return NULL;
+}
+
+void n_nvargs(ast_t **list){
+    token_t t;
+
+    if (t_symbol(TOK_COMMA, peek_token))
     {
-        return n_main(l) && n_eol(l);
-    }else if (dll_get_value(l).value.k == DEF){
+        t = next_token();
+        if (!t_symbol(TOK_COMMA, t))
+        {
+            exit_error(ERR_SYNTAX, "expected ','");
+        }
+
+        t = next_token();
+        if (!t_id(NULL, t))
+        {
+            exit_error(ERR_SYNTAX, "expected name in pattern");
+        }
+
+        //bound name of class field
+        ast_t *field = ast_new(AST_ID);
+        field->name = t.value.s.data;
+        ast_append(list, field);
+
+        //TODO SYMTABLE insert bound name into case scope
+
+        n_nvargs(list);
+    }
+    else if (!t_symbol(TOK_R_PARENTH, peek_token))
+    {
+        exit_error(ERR_SYNTAX, "expected ',' or ')'");
+    }
+}
+
+void n_vargs(ast_t **list){
+    token_t t;
+
+    if (t_id(NULL, peek_token))
+    {
+        t = next_token();
+
+        //bound name of class field
+        ast_t *field = ast_new(AST_ID);
+        field->name = t.value.s.data;
+        ast_append(list, field);
+
+        //TODO SYMTABLE insert bound name into case scope
+
+        n_nvargs(list);
+    }
+    else if (!t_symbol(TOK_R_PARENTH, peek_token))
+    {
+        exit_error(ERR_SYNTAX, "expected name or ')'");
+    }
+}
+
+ast_t *n_nvzor(token_t id){
+    token_t t;
+
+    if (t_symbol(TOK_COLON, peek_token))
+    {
+        t = next_token();
+        if (!t_symbol(TOK_COLON, t))
+        {
+            exit_error(ERR_SYNTAX, "expected ':'");
+        }
+
+        //case n: Int
+        ast_t *pat = ast_new(AST_PAT_TYPED);
+        pat->name = id.value.s.data;
+        pat->dtype = n_datatypes();
+
+        //TODO SYMTABLE insert bound name into case scope
+
+        return pat;
+    }
+    else if (t_symbol(TOK_L_PARENTH, peek_token))
+    {
+        t = next_token();
+        if (!t_symbol(TOK_L_PARENTH, t))
+        {
+            exit_error(ERR_SYNTAX, "expected '('");
+        }
+
+        //case Point(a, b)
+        ast_t *pat = ast_new(AST_PAT_CLASS);
+        pat->name = id.value.s.data;
+
+        //TODO SYMTABLE check that name is a defined case class
+
+        n_vargs(&pat->as.class.fields);
+
+        t = next_token();
+        if (!t_symbol(TOK_R_PARENTH, t))
+        {
+            exit_error(ERR_SYNTAX, "expected ')'");
+        }
+
+        return pat;
+    }
+    else
+    {
+        exit_error(ERR_SYNTAX, "expected ':' or '(' in pattern");
+        return NULL;
+    }
+}
+
+ast_t *n_vzor(){
+    token_t t;
+
+    if (t_symbol(TOK_BOOL, peek_token) || t_symbol(TOK_INT_LIT, peek_token) ||
+        t_symbol(TOK_DOUBLE_LIT, peek_token) || t_symbol(TOK_STRING_LIT, peek_token))
+    {
+        t = next_token();
+
+        //case 0
+        ast_t *pat = ast_new(AST_PAT_LITERAL);
+        pat->as.literal.value = t.value;
+
+        if (t_symbol(TOK_BOOL, t))
+        {
+            pat->dtype = type_create(T_BOOL);
+        }
+        else if (t_symbol(TOK_INT_LIT, t))
+        {
+            pat->dtype = type_create(T_INT);
+        }
+        else if (t_symbol(TOK_DOUBLE_LIT, t))
+        {
+            pat->dtype = type_create(T_DOUBLE);
+        }
+        else
+        {
+            pat->dtype = type_create(T_STRING);
+        }
+
+        if (pat->dtype == NULL)
+        {
+            exit_error(ERR_INTERNAL, "failed to allocate memory for type");
+        }
+
+        return pat;
+    }
+    else if (t_symbol(TOK_UNDERSCORE, peek_token))
+    {
+        t = next_token();
+
+        //case _
+        return ast_new(AST_PAT_WILDCARD);
+    }
+    else if (t_id(NULL, peek_token))
+    {
+        t = next_token();
+        return n_nvzor(t);
+    }
+    else
+    {
+        exit_error(ERR_SYNTAX, "expected pattern");
+        return NULL;
+    }
+}
+
+ast_t *n_ifvyraz(){
+    token_t t;
+
+    if (t_keyword(IF, peek_token))
+    {
+        t = next_token();
+        if (!t_keyword(IF, t))
+        {
+            exit_error(ERR_SYNTAX, "expected 'if'");
+        }
+
+        return n_orvyraz();
+    }
+    else if (t_symbol(TOK_RIGHT_FAT__ARROW, peek_token))
+    {
+        return NULL;    // no guard
+    }
+    else
+    {
+        exit_error(ERR_SYNTAX, "expected 'if' or '=>'");
+        return NULL;
+    }
+}
+
+ast_t *n_case(){
+    token_t t;
+
+    t = next_token();
+    if (!t_keyword(CASE, t))
+    {
+        exit_error(ERR_SYNTAX, "expected 'case'");
+    }
+
+    //creates case node
+    ast_t *c = ast_new(AST_CASE);
+
+    //TODO SYMTABLE open scope for names bound by pattern
+
+    c->as.case_node.pattern = n_vzor();
+    c->as.case_node.guard = n_ifvyraz();
+
+    t = next_token();
+    if (!t_symbol(TOK_RIGHT_FAT__ARROW, t))
+    {
+        exit_error(ERR_SYNTAX, "expected '=>'");
+    }
+
+    c->as.case_node.body = n_vyraz();
+
+    //TODO SYMTABLE close scope of case
+
+    return c;
+}
+
+void n_mcase(ast_t **list){
+    token_t t;
+
+    if (t_symbol(TOK_EOL, peek_token))
+    {
+        t = next_token();
+        if (!t_symbol(TOK_EOL, t))
+        {
+            exit_error(ERR_SYNTAX, "expected new line");
+        }
+
+        ast_append(list, n_case());
+        n_mcase(list);
+    }
+    else if (t_symbol(TOK_EOL_OUT, peek_token))
+    {
+        return;     // eps: DEDENT stays for n_match
+    }
+    else
+    {
+        exit_error(ERR_SYNTAX, "expected new line or end of match");
+    }
+}
+
+ast_t *n_match(ast_t *value){
+    token_t t;
+
+    if (t_keyword(MATCH, peek_token))
+    {
+        t = next_token();
+        if (!t_keyword(MATCH, t))
+        {
+            exit_error(ERR_SYNTAX, "expected 'match'");
+        }
+
+        t = next_token();
+        if (!t_symbol(TOK_EOL_IN, t))
+        {
+            exit_error(ERR_SYNTAX, "expected indented cases");
+        }
+
+        //creates match node
+        ast_t *m = ast_new(AST_MATCH);
+        m->as.match.value = value;
+
+        ast_append(&m->as.match.cases, n_case());
+        n_mcase(&m->as.match.cases);
+
+        t = next_token();
+        if (!t_symbol(TOK_EOL_OUT, t))
+        {
+            exit_error(ERR_SYNTAX, "expected end of match");
+        }
+
+        return m;
+    }
+    else
+    {
+        return value;   // eps: rest of expression decided by caller
+    }
+}
+
+ast_t *n_ifhodnota(){
+    token_t t;
+
+    t = next_token();
+    if (!t_keyword(IF, t))
+    {
+        exit_error(ERR_SYNTAX, "expected 'if'");
+    }
+
+    //creates if node, if is used as value
+    ast_t *ifn = ast_new(AST_IF);
+    ifn->as.if_node.is_expr = true;
+
+    ifn->as.if_node.cond = n_vyraz();
+
+    t = next_token();
+    if (!t_keyword(THEN, t))
+    {
+        exit_error(ERR_SYNTAX, "expected 'then'");
+    }
+
+    ifn->as.if_node.then_node = n_telo_vyraz();
+
+    t = next_token();
+    if (!t_keyword(ELSE, t))
+    {
+        exit_error(ERR_SYNTAX, "expected 'else'");
+    }
+
+    ifn->as.if_node.else_node = n_telo_vyraz();
+
+    return ifn;
+}
+
+ast_t *n_ifuplny(){
+    token_t t;
+
+    t = next_token();
+    if (!t_keyword(IF, t))
+    {
+        exit_error(ERR_SYNTAX, "expected 'if'");
+    }
+
+    //creates if node with mandatory else
+    ast_t *ifn = ast_new(AST_IF);
+
+    ifn->as.if_node.cond = n_vyraz();
+
+    t = next_token();
+    if (!t_keyword(THEN, t))
+    {
+        exit_error(ERR_SYNTAX, "expected 'then'");
+    }
+
+    ifn->as.if_node.then_node = n_telo_then();
+
+    t = next_token();
+    if (!t_keyword(ELSE, t))
+    {
+        exit_error(ERR_SYNTAX, "expected 'else'");
+    }
+
+    ifn->as.if_node.else_node = n_telo_then();
+
+    return ifn;
+}
+
+void n_else(ast_t *ifn){
+    token_t t;
+
+    if (t_keyword(ELSE, peek_token))
+    {
+        t = next_token();
+        if (!t_keyword(ELSE, t))
+        {
+            exit_error(ERR_SYNTAX, "expected 'else'");
+        }
+
+        ifn->as.if_node.else_node = n_telo_prikaz();
+    }
+    else if (t_symbol(TOK_SEMICOLON, peek_token) || t_symbol(TOK_EOL, peek_token) ||
+             t_symbol(TOK_EOL_OUT, peek_token))
+    {
+        return;     // eps: no else branch, else_node stays NULL
+    }
+    else
+    {
+        exit_error(ERR_SYNTAX, "expected 'else' or end of statement");
+    }
+}
+
+ast_t *n_ifprikaz(){
+    token_t t;
+
+    t = next_token();
+    if (!t_keyword(IF, t))
+    {
+        exit_error(ERR_SYNTAX, "expected 'if'");
+    }
+
+    //creates if node, else is optional
+    ast_t *ifn = ast_new(AST_IF);
+
+    ifn->as.if_node.cond = n_vyraz();
+
+    t = next_token();
+    if (!t_keyword(THEN, t))
+    {
+        exit_error(ERR_SYNTAX, "expected 'then'");
+    }
+
+    ifn->as.if_node.then_node = n_telo_then();
+
+    n_else(ifn);
+
+    return ifn;
+}
+
+ast_t *n_rvyraz(){
+    if (t_symbol(TOK_SEMICOLON, peek_token) || t_symbol(TOK_EOL, peek_token) ||
+        t_symbol(TOK_EOL_OUT, peek_token) || t_keyword(ELSE, peek_token))
+    {
+        return NULL;    // eps: return without value
+    }
+    else
+    {
+        return n_vyraz();
+    }
+}
+
+ast_t *n_poid(token_t id){
+    token_t t;
+
+    if (t_symbol(TOK_ASSIGN, peek_token))
+    {
+        t = next_token();
+        if (!t_symbol(TOK_ASSIGN, t))
+        {
+            exit_error(ERR_SYNTAX, "expected '='");
+        }
+
+        //creates assign node
+        ast_t *as = ast_new(AST_ASSIGN);
+        as->name = id.value.s.data;
+
+        //TODO SYMTABLE check that variable exists and is var (not val / param)
+
+        as->as.ass.value = n_vyraz();
+
+        return as;
+    }
+    else
+    {
+        //ID is start of expression (call, member, operators, match)
+        ast_t *left = ast_new(AST_ID);
+        left->name = id.value.s.data;
+
+        //TODO SYMTABLE check that ID is defined
+
+        return n_zvysok(left);
+    }
+}
+
+ast_t *n_jednoduchy(){
+    token_t t;
+
+    if (t_id(NULL, peek_token))
+    {
+        t = next_token();
+        return n_poid(t);
+    }
+    else if (t_keyword(RETURN, peek_token))
+    {
+        t = next_token();
+        if (!t_keyword(RETURN, t))
+        {
+            exit_error(ERR_SYNTAX, "expected 'return'");
+        }
+
+        //creates return node, value NULL = no value
+        ast_t *ret = ast_new(AST_RETURN);
+
+        //TODO SYMTABLE mark function as having explicit return (explicit_ret)
+
+        ret->as.ass.value = n_rvyraz();
+
+        return ret;
+    }
+    else
+    {
+        return n_vyraz_ne_id_if();
+    }
+}
+
+ast_t *n_jedenprikazu(){
+    if (t_keyword(IF, peek_token))
+    {
+        return n_ifuplny();
+    }
+    else
+    {
+        return n_jednoduchy();
+    }
+}
+
+ast_t *n_telo_then(){
+    if (t_symbol(TOK_EOL_IN, peek_token))
+    {
+        return n_blok();
+    }
+    else
+    {
+        return n_jedenprikazu();
+    }
+}
+
+ast_t *n_jedenprikaz(){
+    if (t_keyword(IF, peek_token))
+    {
+        return n_ifprikaz();
+    }
+    else
+    {
+        return n_jednoduchy();
+    }
+}
+
+ast_t *n_telo_prikaz(){
+    if (t_symbol(TOK_EOL_IN, peek_token))
+    {
+        return n_blok();
+    }
+    else
+    {
+        return n_jedenprikaz();
+    }
+}
+
+void n_by(ast_t *loop){
+    token_t t;
+
+    if (t_id("by", peek_token))
+    {
+        t = next_token();
+        if (!t_id("by", t))
+        {
+            exit_error(ERR_SYNTAX, "expected 'by'");
+        }
+
+        loop->as.for_loop.step = n_vyraz();
+    }
+    else if (t_keyword(IF, peek_token) || t_keyword(DO, peek_token) ||
+             t_symbol(TOK_EOL, peek_token) || t_symbol(TOK_EOL_OUT, peek_token))
+    {
+        return;     // eps: step stays NULL = default 1
+    }
+    else
+    {
+        exit_error(ERR_SYNTAX, "expected 'by', 'if' or 'do'");
+    }
+}
+
+void n_range(ast_t *loop){
+    token_t t;
+
+    t = next_token();
+    if (t_id("to", t))
+    {
+        loop->as.for_loop.inclusive = true;
+    }
+    else if (t_id("until", t))
+    {
+        loop->as.for_loop.inclusive = false;
+    }
+    else
+    {
+        exit_error(ERR_SYNTAX, "expected 'to' or 'until'");
+    }
+
+    //end of range
+    loop->as.for_loop.to = n_vyraz();
+
+    n_by(loop);
+}
+
+void n_guard(ast_t **list){
+    token_t t;
+
+    if (t_keyword(IF, peek_token))
+    {
+        t = next_token();
+        if (!t_keyword(IF, t))
+        {
+            exit_error(ERR_SYNTAX, "expected 'if'");
+        }
+
+        ast_append(list, n_vyraz());
+        n_guard(list);
+    }
+    else if (t_keyword(DO, peek_token))
+    {
+        return;     // eps: no more guards
+    }
+    else
+    {
+        exit_error(ERR_SYNTAX, "expected 'if' or 'do'");
+    }
+}
+
+void n_mguard(ast_t **list){
+    token_t t;
+
+    if (t_symbol(TOK_EOL, peek_token))
+    {
+        t = next_token();
+        if (!t_symbol(TOK_EOL, t))
+        {
+            exit_error(ERR_SYNTAX, "expected new line");
+        }
+
+        t = next_token();
+        if (!t_keyword(IF, t))
+        {
+            exit_error(ERR_SYNTAX, "expected 'if'");
+        }
+
+        ast_append(list, n_vyraz());
+        n_mguard(list);
+    }
+    else if (t_symbol(TOK_EOL_OUT, peek_token))
+    {
+        return;     // eps: DEDENT stays for n_forheader
+    }
+    else
+    {
+        exit_error(ERR_SYNTAX, "expected new line or end of for header");
+    }
+}
+
+void n_generator(ast_t *loop){
+    token_t t;
+
+    t = next_token();
+    if (!t_id(NULL, t))
+    {
+        exit_error(ERR_SYNTAX, "expected loop variable");
+    }
+    //loop variable name
+    loop->name = t.value.s.data;
+
+    t = next_token();
+    if (!t_symbol(TOK_LEFT_ARROW, t))
+    {
+        exit_error(ERR_SYNTAX, "expected '<-'");
+    }
+
+    //start of range
+    loop->as.for_loop.from = n_vyraz();
+
+    //fills to, inclusive and step
+    n_range(loop);
+
+    //TODO SYMTABLE insert loop variable into loop scope (immutable, like val)
+}
+
+void n_forheader(ast_t *loop){
+    token_t t;
+
+    if (t_symbol(TOK_EOL_IN, peek_token))
+    {
+        t = next_token();
+        if (!t_symbol(TOK_EOL_IN, t))
+        {
+            exit_error(ERR_SYNTAX, "expected indented for header");
+        }
+
+        //fills loop variable, from, to, step, inclusive
+        n_generator(loop);
+
+        //guards each on new line
+        n_mguard(&loop->as.for_loop.guards);
+
+        t = next_token();
+        if (!t_symbol(TOK_EOL_OUT, t))
+        {
+            exit_error(ERR_SYNTAX, "expected end of for header");
+        }
+
+        t = next_token();
+        if (!t_symbol(TOK_EOL, t))
+        {
+            exit_error(ERR_SYNTAX, "expected new line after for header");
+        }
+    }
+    else if (t_id(NULL, peek_token))
+    {
+        //fills loop variable, from, to,
+        n_generator(loop);
+
+        //guards on the same line
+        n_guard(&loop->as.for_loop.guards);
+    }
+    else
+    {
+        exit_error(ERR_SYNTAX, "expected for header");
+    }
+}
+
+ast_t *n_for(){
+    token_t t;
+
+    t = next_token();
+    if (!t_keyword(FOR, t))
+    {
+        exit_error(ERR_SYNTAX, "expected 'for'");
+    }
+
+    //creates for node
+    ast_t *loop = ast_new(AST_FOR);
+
+    //TODO SYMTABLE add blok 
+
+    //fills loop with from, to, step, guard
+    n_forheader(loop);
+
+    t = next_token();
+    if (!t_keyword(DO, t))
+    {
+        exit_error(ERR_SYNTAX, "expected 'do'");
+    }
+
+    loop->as.for_loop.body = n_telo_prikaz();
+
+    //TODO SYMTABLE close blok
+
+    return loop;
+}
+
+ast_t *n_prikaz(){
+    token_t t;
+
+    if (t_keyword(VAL, peek_token) || t_keyword(VAR, peek_token))
+    {
+        t = next_token();
+        //creates node for val or var
+        ast_t *def;
+
+        if (t_keyword(VAL, t))
+        {
+            def = ast_new(AST_VAL);
+        }
+        else
+        {
+            def = ast_new(AST_VAR);
+        }
+
+        t = next_token();
+        if (!t_id(NULL, t))
+        {
+            exit_error(ERR_SYNTAX, "expected variable name");
+        }
+
+        def->name = t.value.s.data;
+        def->dtype = n_type();
+
+        t = next_token();
+        if (!t_symbol(TOK_ASSIGN, t))
+        {
+            exit_error(ERR_SYNTAX, "expected '='");
+        }
+
+        def->as.ass.value = n_telo_vyraz();
+
+        //TODO SYMTABLE skontrolovat redefiniciu, insert VAL / VAR
+
+        return def;
+    }
+    else if (t_keyword(WHILE, peek_token))
+    {
+        t = next_token();
+
+        //creates while node
+        ast_t *loop = ast_new(AST_WHILE);
+
+        loop->as.loop.cond = n_vyraz();
+
+        t = next_token();
+        if (!t_keyword(DO, t))
+        {
+            exit_error(ERR_SYNTAX, "expected 'do'");
+        }
+
+        loop->as.loop.body = n_blok();
+        return loop;
+    }
+    else if (t_keyword(FOR, peek_token))
+    {
+        return n_for();
+    }
+    else
+    {
+        return n_jedenprikaz();
+    }
+}
+
+void n_mprikaz(ast_t **list){
+    token_t t;
+
+    if (t_symbol(TOK_SEMICOLON, peek_token))
+    {
+        t = next_token();
+        if (!t_symbol(TOK_SEMICOLON, t)){
+            exit_error(ERR_SYNTAX, "expected ';'");
+        }
+
+        ast_append(list, n_prikaz());
+        n_mprikaz(list);
+
+    }
+    else if (t_symbol(TOK_EOL, peek_token) || t_symbol(TOK_EOL_OUT, peek_token))
+    {
+        return;
+    }
+    else
+    {
+        exit_error(ERR_SYNTAX, "expected ';' or end of line");
+    }
+}
+
+void n_mriadok(ast_t **list){
+    token_t t;
+
+    if (t_symbol(TOK_EOL, peek_token))
+    {
+        t = next_token();
+        if (!t_symbol(TOK_EOL, t)){
+            exit_error(ERR_SYNTAX, "expected new line");
+        }
+
+        n_riadok(list);
+        n_mriadok(list);
+
+    }
+    else if (t_symbol(TOK_EOL_OUT, peek_token))
+    {
+        return;
+    }
+    else
+    {
+        exit_error(ERR_SYNTAX, "expected new line or end of block");
+    }
+}
+
+void n_riadok(ast_t **list){
+    
+    ast_append(list, n_prikaz());
+    n_mprikaz(list);
+}
+
+ast_t *n_blok(){
+    token_t t;
+
+    t = next_token();
+    if (!t_symbol(TOK_EOL_IN, t))
+    {
+        exit_error(ERR_SYNTAX, "expected indented block");
+    }
+
+    //creates statements list
+    ast_t *blok = ast_new(AST_BLOCK);
+
+    //TODO SYMTABLE open block
+
+    //all commands in block
+    n_riadok(&blok->as.block.stmts);
+    n_mriadok(&blok->as.block.stmts);
+
+    t = next_token();
+    if (!t_symbol(TOK_EOL_OUT, t))
+    {
+        exit_error(ERR_SYNTAX, "expected end of block");
+    }
+
+    //TODO SYMTABLE close block
+
+    return blok;
+}
+
+ast_t *n_telo_vyraz(){
+    if (t_symbol(TOK_EOL_IN, peek_token))
+    {
+        return n_blok();
+    }else
+    {
+        return n_vyraz();
+    }
+}
+
+void n_mainnl(){
+    token_t t;
+
+    if(t_symbol(TOK_EOL, peek_token)){
+
+        t = next_token();
+        if (!t_symbol(TOK_EOL, t)){
+            exit_error(ERR_SYNTAX, "unexpected symbol");
+        }
+
+    }else if (t_keyword(DEF, peek_token)){
+        return;
+    }else{
+        exit_error(ERR_SYNTAX, "unexpected symbol");
+    }
+}
+
+bool n_main(){
+    token_t t;
+
+    if (t_symbol(TOK_ATMAIN, peek_token)){
+
+        t = next_token();
+        if (!t_symbol(TOK_ATMAIN, t)){
+            exit_error(ERR_SYNTAX, "unexpected symbol");
+        }
+
+        n_mainnl();
+
         return true;
-    }
-    return error(2);
-}
 
-bool n_eol(dll_t *l){
-    if (dll_get_value(l).name == TOK_EOL){
-        return t_eol(l, SAME);
-    } else if (dll_get_value(l).value.k == DEF || dll_get_value(l).value.k == ELSE) {
-        return true;
-    } else {
-        return error(2);
-    }
-}
-
-bool n_mdeffunkcie(dll_t *l){
-    if (dll_get_value(l).name == TOK_EOL && dll_get_value(l).value.i == SAME){
-        return t_eol(l, SAME) && n_deffunkcie(l) && n_mdeffunkcie(l);
-    } else if (dll_get_value(l).name == TOK_EOF || (dll_get_value(l).name == TOK_EOL && dll_get_value(l).value.i == OUT)) {
-        return true;
-    } else {
-        return error(2);
-    }
-}
-
-bool n_deffunkcie(dll_t *l){
-    return (t_keyword(l, DEF) && t_id(l, NULL) && n_mparams(l) && n_type(l) && t_symbol(l, TOK_ASSIGN) && n_telo_vyraz(l));
-}
-
-bool n_mparams(dll_t *l){
-    if (dll_get_value(l).name == TOK_L_PARENTH){
-        return t_symbol(l, TOK_L_PARENTH) && n_params(l) && t_symbol(l, TOK_R_PARENTH) && n_mparams(l);
-    } else if (dll_get_value(l).name == TOK_ASSIGN ||
-        dll_get_value(l).name == TOK_COLON) {
-        return true;
-    } else {
-        return error(2);
-    }
-}
-
-bool n_union(dll_t *l){
-    return (n_datatypes(l) && n_nunion(l));
-}
-
-bool n_nunion(dll_t *l){
-    if (dll_get_value(l).name == TOK_OR_1){
-        return t_symbol(l, TOK_OR_1) && n_datatypes(l) && n_nunion(l);
-    } else if ((dll_get_value(l).name == TOK_EOL && dll_get_value(l).value.i == SAME) ||
-        dll_get_value(l).name == TOK_EOF ||
-        dll_get_value(l).name == TOK_ASSIGN ||
-        dll_get_value(l).name == TOK_R_PARENTH ||
-        dll_get_value(l).name == TOK_R_BRACKET ||
-        dll_get_value(l).name == TOK_COMMA) {
-        return true;
-    } else {
-        return error(2);
-    }
-}
-
-bool n_datatypes(dll_t *l){
-    if (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == INT){
-        return t_keyword(l, INT);
-    } else if (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == DOUBLE) {
-        return t_keyword(l, DOUBLE);
-    } else if (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == STRING) {
-        return t_keyword(l, STRING);
-    } else if (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == UNIT) {
-        return t_keyword(l, UNIT);
-    } else if (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == BOOLEAN) {
-        return t_keyword(l, BOOLEAN);
-    } else if (dll_get_value(l).name == TOK_ID) {
-        return t_id(l, NULL);
-    } else if (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == LIST) {
-        return t_keyword(l, LIST) && t_symbol(l, TOK_L_BRACKET) && n_union(l) && t_symbol(l, TOK_R_BRACKET);
-    } else if (dll_get_value(l).name == TOK_L_PARENTH) {
-        return t_symbol(l, TOK_L_PARENTH) && n_list(l) && t_symbol(l, TOK_R_PARENTH) && t_symbol(l, TOK_DOUBLE_ARROW) && n_datatypes(l);
-    } else {
-        return error(2);
-    }
-}
-
-bool n_list(dll_t *l){
-    if (dll_get_value(l).name == TOK_L_PARENTH ||
-        dll_get_value(l).name == TOK_ID ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == INT) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == DOUBLE) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == STRING) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == BOOLEAN) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == UNIT) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == LIST)){
-        return n_union(l) && n_nlist(l);
-    } else if (dll_get_value(l).name == TOK_R_PARENTH) {
-        return true;
-    } else {
-        return error(2);
-    }
-}
-
-bool n_nlist(dll_t *l){
-    if (dll_get_value(l).name == TOK_COMMA){
-        return t_symbol(l, TOK_COMMA) && n_union(l) && n_nlist(l);
-    } else if (dll_get_value(l).name == TOK_R_PARENTH) {
-        return true;
-    } else {
-        return error(2);
-    }
-}
-
-bool n_type(dll_t *l){
-    if (dll_get_value(l).name == TOK_COLON){
-        return t_symbol(l, TOK_COLON) && n_union(l);
-    } else if (dll_get_value(l).name == TOK_ASSIGN) {
-        return true;
-    } else {
-        return error(2);
-    }
-}
-
-bool n_params(dll_t *l){
-    if (dll_get_value(l).name == TOK_ID){
-        return n_param(l) && n_nparam(l);
-    } else if (dll_get_value(l).name == TOK_R_PARENTH) {
-        return true;
-    } else {
-        return error(2);
-    }
-}
-
-bool n_param(dll_t *l){
-    return (t_id(l, NULL) && t_symbol(l, TOK_COLON) && n_union(l));
-}
-
-bool n_nparam(dll_t *l){
-    if (dll_get_value(l).name == TOK_COMMA){
-        return t_symbol(l, TOK_COMMA) && n_params(l);
-    } else if (dll_get_value(l).name == TOK_R_PARENTH) {
-        return true;
-    } else {
-        return error(2);
-    }
-}
-
-bool n_telo_vyraz(dll_t *l){
-    if (dll_get_value(l).name == TOK_EOL && dll_get_value(l).value.i == IN){
-        return n_blok(l);
-    } else if (dll_get_value(l).name == TOK_L_PARENTH ||
-        dll_get_value(l).name == TOK_ID ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == LIST) ||
-        dll_get_value(l).name == TOK_MINUS ||
-        dll_get_value(l).name == TOK_NOT ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == IF) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == TRUE) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == FALSE) ||
-        dll_get_value(l).name == TOK_INT_LIT ||
-        dll_get_value(l).name == TOK_DOUBLE_LIT ||
-        dll_get_value(l).name == TOK_STRING_LIT) {
-        return n_vyraz(l);
-    } else {
-        return error(2);
-    }
-}
-
-bool n_blok(dll_t *l){
-    return (t_eol(l, IN) && n_riadok(l) && n_mriadok(l));
-}
-
-bool n_mriadok(dll_t *l){
-    if (dll_get_value(l).name == TOK_EOL && dll_get_value(l).value.i == SAME){
-        return t_eol(l, SAME) && n_riadok(l) && n_mriadok(l);
-    } else if (dll_get_value(l).name == TOK_EOF ||
-        (dll_get_value(l).name == TOK_EOL && dll_get_value(l).value.i == OUT)) {
-        return true;
-    } else {
-        return error(2);
-    }
-}
-
-bool n_riadok(dll_t *l){
-    return (n_prikaz(l) && n_mprikaz(l));
-}
-
-bool n_mprikaz(dll_t *l){
-    if (dll_get_value(l).name == TOK_SEMICOLON){
-        return t_symbol(l, TOK_SEMICOLON) && n_prikaz(l) && n_mprikaz(l);
-    } else if ((dll_get_value(l).name == TOK_EOL && dll_get_value(l).value.i == SAME) ||
-        dll_get_value(l).name == TOK_EOF ||
-        (dll_get_value(l).name == TOK_EOL && dll_get_value(l).value.i == OUT)) {
-        return true;
-    } else {
-        return error(2);
-    }
-}
-
-bool n_prikaz(dll_t *l){
-    if (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == VAL){
-        return t_keyword(l, VAL) && t_id(l, NULL) && n_type(l) && t_symbol(l, TOK_ASSIGN) && n_telo_vyraz(l);
-    } else if (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == VAR) {
-        return t_keyword(l, VAR) && t_id(l, NULL) && n_type(l) && t_symbol(l, TOK_ASSIGN) && n_telo_vyraz(l);
-    } else if (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == WHILE) {
-        return t_keyword(l, WHILE) && n_vyraz(l) && t_keyword(l, DO) && n_blok(l);
-    } else if (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == FOR) {
-        return n_for(l);
-    } else if (dll_get_value(l).name == TOK_L_PARENTH ||
-        dll_get_value(l).name == TOK_ID ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == LIST) ||
-        dll_get_value(l).name == TOK_MINUS ||
-        dll_get_value(l).name == TOK_NOT ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == IF) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == TRUE) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == FALSE) ||
-        dll_get_value(l).name == TOK_INT_LIT ||
-        dll_get_value(l).name == TOK_DOUBLE_LIT ||
-        dll_get_value(l).name == TOK_STRING_LIT ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == RETURN)) {
-        return n_jedenprikaz(l);
-    } else {
-        return error(2);
-    }
-}
-
-bool n_telo_prikaz(dll_t *l){
-    if (dll_get_value(l).name == TOK_EOL && dll_get_value(l).value.i == IN){
-        return n_blok(l);
-    } else if (dll_get_value(l).name == TOK_L_PARENTH ||
-        dll_get_value(l).name == TOK_ID ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == LIST) ||
-        dll_get_value(l).name == TOK_MINUS ||
-        dll_get_value(l).name == TOK_NOT ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == IF) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == TRUE) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == FALSE) ||
-        dll_get_value(l).name == TOK_INT_LIT ||
-        dll_get_value(l).name == TOK_DOUBLE_LIT ||
-        dll_get_value(l).name == TOK_STRING_LIT ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == RETURN)) {
-        return n_jedenprikaz(l);
-    } else {
-        return error(2);
-    }
-}
-
-bool n_jedenprikaz(dll_t *l){
-    if (dll_get_value(l).name == TOK_ID){
-        //TODO conflict 55. <jedenprikaz> -> ID = <vyraz> / 57. <jedenprikaz> -> <vyraz>
-        //return t_id(l, NULL) && t_symbol(l, TOK_ASSIGN) && n_vyraz(l);
-        //return n_vyraz(l);
+    }else if (t_keyword(DEF, peek_token)){
         return false;
-    } else if (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == RETURN) {
-        return t_keyword(l, RETURN) && n_rvyraz(l);
-    } else if (dll_get_value(l).name == TOK_L_PARENTH ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == LIST) ||
-        dll_get_value(l).name == TOK_MINUS ||
-        dll_get_value(l).name == TOK_NOT ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == IF) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == TRUE) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == FALSE) ||
-        dll_get_value(l).name == TOK_INT_LIT ||
-        dll_get_value(l).name == TOK_DOUBLE_LIT ||
-        dll_get_value(l).name == TOK_STRING_LIT) {
-        return n_vyraz(l);
-    } else {
-        return error(2);
+    }else{
+        exit_error(ERR_SYNTAX, "unexpected symbol");
     }
 }
 
-bool n_rvyraz(dll_t *l){
-    if (dll_get_value(l).name == TOK_L_PARENTH ||
-        dll_get_value(l).name == TOK_ID ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == LIST) ||
-        dll_get_value(l).name == TOK_MINUS ||
-        dll_get_value(l).name == TOK_NOT ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == TRUE) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == FALSE) ||
-        dll_get_value(l).name == TOK_INT_LIT ||
-        dll_get_value(l).name == TOK_DOUBLE_LIT ||
-        dll_get_value(l).name == TOK_STRING_LIT){
-        return n_vyraz(l);
-    } else if (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == IF) {
-        //TODO conflict 58. <Rvyraz> -> <vyraz> / 59. <Rvyraz> -> e
-        //return n_vyraz(l);
-        //return true;
-        return false;
-    } else if ((dll_get_value(l).name == TOK_EOL && dll_get_value(l).value.i == SAME) ||
-        dll_get_value(l).name == TOK_EOF ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == ELSE) ||
-        (dll_get_value(l).name == TOK_EOL && dll_get_value(l).value.i == OUT) ||
-        dll_get_value(l).name == TOK_R_PARENTH ||
-        dll_get_value(l).name == TOK_COMMA ||
-        dll_get_value(l).name == TOK_SEMICOLON ||
-        dll_get_value(l).name == TOK_DOUBLE_ARROW ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == DO) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == THEN) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == UNTIL) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == BY) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == TO)) {
-        return true;
-    } else {
-        return error(2);
+void n_nparam(ast_t **param){
+    token_t t;
+
+    if (t_symbol(TOK_COMMA, peek_token))
+    {
+        
+        t = next_token();
+        if (!t_symbol(TOK_COMMA, t))
+        {
+            exit_error(ERR_SYNTAX, "expected ',' after parameter name");
+        }
+
+        n_params(param);
+    }
+    else if (!t_symbol(TOK_R_PARENTH, peek_token))
+    {
+        exit_error(ERR_SYNTAX, "expected ',' or ')'");
     }
 }
 
-bool n_if(dll_t *l){
-    return (t_keyword(l, IF) && n_vyraz(l) && t_keyword(l, THEN) && n_telo_prikaz(l) && n_else(l));
+ast_t *n_param(){
+    token_t t;
+
+    t = next_token();
+    if (!t_id(NULL, t))
+    {
+        exit_error(ERR_SYNTAX, "expected parameter name");
+    }
+    //new node parameter
+    ast_t *p = ast_new(AST_PARAM);
+    p->name = t.value.s.data;
+    
+    t = next_token();
+    if (!t_symbol(TOK_COLON, t)){
+        exit_error(ERR_SYNTAX, "expected ':' after parameter name");
+    }
+
+    p->dtype = n_union();
+    return p;
 }
 
-bool n_else(dll_t *l){
-    if ((dll_get_value(l).name == TOK_EOL && dll_get_value(l).value.i == SAME) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == ELSE)){
-        //TODO conflict 61. <else> -> <EOL> else <telo/prikaz> / 62. <else> -> e
-        //return n_eol(l) && t_keyword(l, ELSE) && n_telo_prikaz(l);
-        //return true;
-        return false;
-    } else if (dll_get_value(l).name == TOK_EOF ||
-        (dll_get_value(l).name == TOK_EOL && dll_get_value(l).value.i == OUT) ||
-        dll_get_value(l).name == TOK_R_PARENTH ||
-        dll_get_value(l).name == TOK_COMMA ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == IF) ||
-        dll_get_value(l).name == TOK_SEMICOLON ||
-        dll_get_value(l).name == TOK_DOUBLE_ARROW ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == DO) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == THEN) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == UNTIL) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == BY) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == TO)) {
-        return true;
-    } else {
-        return error(2);
+void n_params(ast_t **param){
+
+    if (t_id(NULL, peek_token))
+    {
+        ast_append(param, n_param());
+        n_nparam(param);
+    }
+    else if (!t_symbol(TOK_R_PARENTH, peek_token))
+    {
+        exit_error(ERR_SYNTAX, "expected parameter or ')'");
     }
 }
 
-bool n_for(dll_t *l){
-    return (t_keyword(l, FOR) && n_forheader(l) && t_keyword(l, DO) && n_telo_prikaz(l));
+static void union_add(type_t *u, type_t *member){
+    union_elem *e = malloc(sizeof(union_elem));
+    if (e == NULL)
+    {
+        exit_error(ERR_INTERNAL, "failed to allocate memory for union member");
+    }
+    e->union_type = member;
+    e->next = NULL;
+
+    union_elem **last = &u->members;
+    while (*last != NULL)
+    {
+        last = &(*last)->next;
+    }
+    *last = e;
 }
 
-bool n_forheader(dll_t *l){
-    if (dll_get_value(l).name == TOK_ID){
-        return n_generator(l) && n_guard(l);
-    } else if (dll_get_value(l).name == TOK_EOL && dll_get_value(l).value.i == IN) {
-        return n_forsekcia(l) && t_eol(l, SAME);
-    } else {
-        return error(2);
+type_t *n_datatypes(){
+    token_t t;
+    type_t *type = NULL;
+
+    t = next_token();
+    if (t_keyword(INT, t))
+    {
+        type = type_create(T_INT);
+    }
+    else if (t_keyword(DOUBLE, t))
+    {
+        type = type_create(T_DOUBLE);
+    }
+    else if (t_keyword(STRING, t))
+    {
+        type = type_create(T_STRING);
+    }
+    else if (t_keyword(UNIT, t))
+    {
+        type = type_create(T_UNIT);
+    }
+    else if (t_keyword(BOOLEAN, t))
+    {
+        type = type_create(T_BOOL);
+    }
+    else if (t_id(NULL, t))
+    {
+        //TODO SYMTABLE check that ID is a defined type alias or case class
+        type = type_create(T_CLASS);
+        if (type != NULL)
+        {
+            type->class_name = t.value.s.data;  // type takes ownership of the name
+        }
+    }
+    else
+    {
+        exit_error(ERR_SYNTAX, "expected data type");
+    }
+
+    if (type == NULL)
+    {
+        exit_error(ERR_INTERNAL, "failed to allocate memory for type");
+    }
+    return type;
+}
+
+void n_nunion(type_t *u){
+    token_t t;
+
+    if (t_symbol(TOK_OR_1, peek_token))
+    {
+        t = next_token();
+        if (!t_symbol(TOK_OR_1, t))
+        {
+            exit_error(ERR_SYNTAX, "expected '|'");
+        }
+
+        union_add(u, n_datatypes());
+        n_nunion(u);
+    }
+    else if (t_symbol(TOK_ASSIGN, peek_token) || t_symbol(TOK_EOL, peek_token) ||
+             t_symbol(TOK_EOF, peek_token) || t_symbol(TOK_COMMA, peek_token) ||
+             t_symbol(TOK_R_PARENTH, peek_token))
+    {
+        return;     // eps: end of union
+    }
+    else
+    {
+        exit_error(ERR_SYNTAX, "unexpected symbol after type");
     }
 }
 
-bool n_forsekcia(dll_t *l){
-    return (t_eol(l, IN) && n_generator(l) && n_mguard(l));
+type_t *n_union(){
+    type_t *first = n_datatypes();
+
+    //single type, no union node needed
+    if (!t_symbol(TOK_OR_1, peek_token))
+    {
+        return first;
+    }
+
+    type_t *u = type_create(T_UNION);
+    if (u == NULL)
+    {
+        exit_error(ERR_INTERNAL, "failed to allocate memory for type");
+    }
+    union_add(u, first);
+    n_nunion(u);
+    return u;
 }
 
-bool n_mguard(dll_t *l){
-    if (dll_get_value(l).name == TOK_EOL && dll_get_value(l).value.i == SAME){
-        return t_eol(l, SAME) && t_keyword(l, IF) && n_vyraz(l) && n_mguard(l);
-    } else if (dll_get_value(l).name == TOK_EOF ||
-        (dll_get_value(l).name == TOK_EOL && dll_get_value(l).value.i == OUT)) {
-        return true;
-    } else {
-        return error(2);
+type_t *n_type(){
+    token_t t;
+
+    if (t_symbol(TOK_COLON, peek_token))
+    {
+        t = next_token();
+        if (!t_symbol(TOK_COLON, t))
+        {
+            exit_error(ERR_SYNTAX, "expected ':'");
+        }
+
+        return n_union();
+    }
+    else if (t_symbol(TOK_ASSIGN, peek_token))
+    {
+        return NULL;    // no declared type, will be inferred
+    }
+    else
+    {
+        exit_error(ERR_SYNTAX, "expected ':' or '='");
+        return NULL;
     }
 }
 
-bool n_guard(dll_t *l){
-    if (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == IF){
-        return t_keyword(l, IF) && n_vyraz(l) && n_guard(l);
-    } else if (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == DO) {
-        return true;
-    } else {
-        return error(2);
+void n_deffunkcie(ast_t *funk){
+    token_t t;
+
+    t = next_token();
+    if (!t_keyword(DEF, t))
+    {
+        exit_error(ERR_SYNTAX, "unexpected symbol");
+    }
+    
+    t = next_token();
+    if (t_id(NULL, t))
+    {
+        funk->name = t.value.s.data;
+        //TODO symtable insert
+    }
+    else
+    {
+        exit_error(ERR_SYNTAX, "unexpected symbol");
+    }
+
+    t = next_token();
+    if (!t_symbol(TOK_L_PARENTH,t))
+    {
+        exit_error(ERR_SYNTAX, "unexpected symbol");
+    }
+    
+    n_params(&funk->as.func.params);
+
+    t = next_token();
+    if (!t_symbol(TOK_R_PARENTH,t))
+    {
+        exit_error(ERR_SYNTAX, "unexpected symbol");
+    }
+
+    funk->dtype = n_type();
+
+    t = next_token();
+    if (!t_symbol(TOK_ASSIGN,t))
+    {
+        exit_error(ERR_SYNTAX, "unexpected symbol");
+    }
+
+    funk->as.func.body = n_telo_vyraz();
+
+}
+
+ast_t *n_def(){
+    token_t t;
+
+    if (t_keyword(DEF, peek_token) || t_symbol(TOK_ATMAIN, peek_token)){
+        
+        //creates funcktion node
+        ast_t *funk = ast_new(AST_FUNC_DEF);
+        //sets to main if function main
+        funk->as.func.is_main = n_main();
+        
+        n_deffunkcie(funk);
+
+        return funk;
+    }else if (t_keyword(TYPE, peek_token)){
+        // <def> -> type ID = <union>
+        t = next_token();
+        if (!t_keyword(TYPE, t))
+        {
+            exit_error(ERR_SYNTAX, "expected 'type'");
+        }
+
+        t = next_token();
+        if (!t_id(NULL, t))
+        {
+            exit_error(ERR_SYNTAX, "expected type name");
+        }
+
+        //creates type alias node, aliased type in dtype
+        ast_t *alias = ast_new(AST_TYPE_DEF);
+        alias->name = t.value.s.data;
+
+        t = next_token();
+        if (!t_symbol(TOK_ASSIGN, t))
+        {
+            exit_error(ERR_SYNTAX, "expected '='");
+        }
+
+        alias->dtype = n_union();
+
+        //TODO SYMTABLE check redefinition, insert as SYM_TYPE_ALIAS
+
+        return alias;
+    }else if (t_keyword(CASE, peek_token)){
+        // <def> -> case class ID ( <params> )
+        t = next_token();
+        if (!t_keyword(CASE, t))
+        {
+            exit_error(ERR_SYNTAX, "expected 'case'");
+        }
+
+        t = next_token();
+        if (!t_keyword(CLASS, t))
+        {
+            exit_error(ERR_SYNTAX, "expected 'class'");
+        }
+
+        t = next_token();
+        if (!t_id(NULL, t))
+        {
+            exit_error(ERR_SYNTAX, "expected class name");
+        }
+
+        //creates case class node
+        ast_t *cls = ast_new(AST_CLASS_DEF);
+        cls->name = t.value.s.data;
+
+        t = next_token();
+        if (!t_symbol(TOK_L_PARENTH, t))
+        {
+            exit_error(ERR_SYNTAX, "expected '('");
+        }
+
+        n_params(&cls->as.class_def.params);
+
+        t = next_token();
+        if (!t_symbol(TOK_R_PARENTH, t))
+        {
+            exit_error(ERR_SYNTAX, "expected ')'");
+        }
+
+        //TODO SYMTABLE check redefinition, insert as SYM_CLASS with attributes (sym_add_param)
+
+        return cls;
+    }else{
+        exit_error(ERR_SYNTAX, "unexpected symbol");
+        return NULL;
     }
 }
 
-bool n_generator(dll_t *l){
-    return (t_id(l, NULL) && t_symbol(l, TOK_LEFT_ARROW) && n_vyraz(l) && n_range(l));
-}
+void n_mdef(ast_t *root){
+    token_t t;
 
-bool n_range(dll_t *l){
-    if (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == TO){
-        return t_keyword(l, TO) && n_vyraz(l) && n_by(l);
-    } else if (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == UNTIL) {
-        return t_keyword(l, UNTIL) && n_vyraz(l) && n_by(l);
-    } else if ((dll_get_value(l).name == TOK_EOL && dll_get_value(l).value.i == SAME) ||
-        dll_get_value(l).name == TOK_EOF ||
-        (dll_get_value(l).name == TOK_EOL && dll_get_value(l).value.i == OUT) ||
-        dll_get_value(l).name == TOK_R_PARENTH ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == IF) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == DO)) {
-        return true;
-    } else {
-        return error(2);
+    if (t_symbol(TOK_EOL, peek_token)){
+
+        t = next_token();
+        if (!t_symbol(TOK_EOL, t)){
+            exit_error(ERR_SYNTAX, "unexpected symbol");
+        }
+
+        //creates definitions list
+        ast_t *new = n_def();
+        //appendes def to list
+        ast_append(&root->as.program.defs, new);
+
+        n_mdef(root);
+    
+    }else if (t_symbol(TOK_EOF, peek_token)){
+        return;
+    }else{
+        exit_error(ERR_SYNTAX, "unexpected symbol");
     }
 }
 
-bool n_by(dll_t *l){
-    if (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == BY){
-        return t_keyword(l, BY) && n_vyraz(l);
-    } else if ((dll_get_value(l).name == TOK_EOL && dll_get_value(l).value.i == SAME) ||
-        dll_get_value(l).name == TOK_EOF ||
-        (dll_get_value(l).name == TOK_EOL && dll_get_value(l).value.i == OUT) ||
-        dll_get_value(l).name == TOK_R_PARENTH ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == IF) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == DO)) {
-        return true;
-    } else {
-        return error(2);
+void n_prol(){
+    token_t t;
+    
+    t = next_token();
+    if (!t_keyword(IMPORT, t)){
+        exit_error(ERR_SYNTAX, "incorrect prolog");
+    }
+
+    t = next_token();
+    if (!t_id("ifj26", t)){
+        exit_error(ERR_SYNTAX, "incorrect prolog");
+    }
+
+    t = next_token();
+    if (!t_symbol(TOK_DOT, t)){
+        exit_error(ERR_SYNTAX, "incorrect prolog");
+    }
+
+    t = next_token();
+    if (!t_symbol(TOK_STAR, t)){
+        exit_error(ERR_SYNTAX, "incorrect prolog");
     }
 }
 
-bool n_vyraz(dll_t *l){
-    if (dll_get_value(l).name == TOK_L_PARENTH){
-        //TODO conflict 77. <vyraz> -> ( <params> ) => <telo/vyraz> / 79. <vyraz> -> <orvyraz> <match>
-        //return t_symbol(l, TOK_L_PARENTH) && n_params(l) && t_symbol(l, TOK_R_PARENTH) && t_symbol(l, TOK_DOUBLE_ARROW) && n_telo_vyraz(l);
-        //return n_orvyraz(l) && n_match(l);
-        return false;
-    } else if (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == IF) {
-        return n_if(l);
-    } else if (dll_get_value(l).name == TOK_ID ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == LIST) ||
-        dll_get_value(l).name == TOK_MINUS ||
-        dll_get_value(l).name == TOK_NOT ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == TRUE) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == FALSE) ||
-        dll_get_value(l).name == TOK_INT_LIT ||
-        dll_get_value(l).name == TOK_DOUBLE_LIT ||
-        dll_get_value(l).name == TOK_STRING_LIT) {
-        return n_orvyraz(l) && n_match(l);
-    } else {
-        return error(2);
+void n_prog(ast_t *root){
+    token_t t;
+
+    //we load first token
+    t = next_token();
+
+    n_prol();
+    n_mdef(root);
+
+    t = next_token();
+    if (!t_symbol(TOK_EOF, t)){
+        exit_error(ERR_SYNTAX, "expected end of file");
     }
 }
 
-bool n_match(dll_t *l){
-    if (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == MATCH){
-        return t_keyword(l, MATCH) && t_eol(l, IN) && n_case(l) && n_mcase(l);
-    } else if ((dll_get_value(l).name == TOK_EOL && dll_get_value(l).value.i == SAME) ||
-        dll_get_value(l).name == TOK_EOF ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == ELSE) ||
-        (dll_get_value(l).name == TOK_EOL && dll_get_value(l).value.i == OUT) ||
-        dll_get_value(l).name == TOK_R_PARENTH ||
-        dll_get_value(l).name == TOK_COMMA ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == IF) ||
-        dll_get_value(l).name == TOK_SEMICOLON ||
-        dll_get_value(l).name == TOK_DOUBLE_ARROW ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == DO) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == THEN) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == UNTIL) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == BY) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == TO)) {
-        return true;
-    } else {
-        return error(2);
-    }
-}
+int main(){
+    sym_init(&s);
+    ast_init(&prog);
+    
+    n_prog(&prog);
 
-bool n_mcase(dll_t *l){
-    if (dll_get_value(l).name == TOK_EOL && dll_get_value(l).value.i == SAME){
-        return t_eol(l, SAME) && n_case(l) && n_mcase(l);
-    } else if (dll_get_value(l).name == TOK_EOF ||
-        (dll_get_value(l).name == TOK_EOL && dll_get_value(l).value.i == OUT)) {
-        return true;
-    } else {
-        return error(2);
-    }
-}
-
-bool n_case(dll_t *l){
-    return (t_keyword(l, CASE) && n_vzor(l) && n_ifvyraz(l) && t_symbol(l, TOK_DOUBLE_ARROW) && n_vyraz(l));
-}
-
-bool n_ifvyraz(dll_t *l){
-    if (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == IF){
-        return t_keyword(l, IF) && n_vyraz(l);
-    } else if (dll_get_value(l).name == TOK_DOUBLE_ARROW) {
-        return true;
-    } else {
-        return error(2);
-    }
-}
-
-bool n_vzor(dll_t *l){
-    if ((dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == TRUE) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == FALSE) ||
-        dll_get_value(l).name == TOK_INT_LIT ||
-        dll_get_value(l).name == TOK_DOUBLE_LIT ||
-        dll_get_value(l).name == TOK_STRING_LIT){
-        return n_literal(l);
-    } else if (dll_get_value(l).name == TOK_UNDERSCORE) {
-        return t_symbol(l, TOK_UNDERSCORE);
-    } else if (dll_get_value(l).name == TOK_ID) {
-        return t_id(l, NULL) && n_nvzor(l);
-    } else {
-        return error(2);
-    }
-}
-
-bool n_nvzor(dll_t *l){
-    if (dll_get_value(l).name == TOK_COLON){
-        return t_symbol(l, TOK_COLON) && n_datatypes(l);
-    } else if (dll_get_value(l).name == TOK_L_PARENTH) {
-        return t_symbol(l, TOK_L_PARENTH) && n_vargs(l) && t_symbol(l, TOK_R_PARENTH);
-    } else {
-        return error(2);
-    }
-}
-
-bool n_vargs(dll_t *l){
-    if (dll_get_value(l).name == TOK_ID){
-        return t_id(l, NULL) && n_nvargs(l);
-    } else if (dll_get_value(l).name == TOK_R_PARENTH) {
-        return true;
-    } else {
-        return error(2);
-    }
-}
-
-bool n_nvargs(dll_t *l){
-    if (dll_get_value(l).name == TOK_COMMA){
-        return t_symbol(l, TOK_COMMA) && t_id(l, NULL) && n_nvargs(l);
-    } else if (dll_get_value(l).name == TOK_R_PARENTH) {
-        return true;
-    } else {
-        return error(2);
-    }
-}
-
-bool n_orvyraz(dll_t *l){
-    if (dll_get_value(l).name == TOK_L_PARENTH ||
-        dll_get_value(l).name == TOK_ID ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == LIST) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == TRUE) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == FALSE) ||
-        dll_get_value(l).name == TOK_INT_LIT ||
-        dll_get_value(l).name == TOK_DOUBLE_LIT ||
-        dll_get_value(l).name == TOK_STRING_LIT){
-        //TODO conflict 96. <orvyraz> -> <orvyraz> <operator> <orvyraz> / 98. <orvyraz> -> <operand>
-        //return n_orvyraz(l) && n_operator(l) && n_orvyraz(l);
-        //return n_operand(l);
-        return false;
-    } else if (dll_get_value(l).name == TOK_MINUS ||
-        dll_get_value(l).name == TOK_NOT) {
-        //TODO conflict 96. <orvyraz> -> <orvyraz> <operator> <orvyraz> / 97. <orvyraz> -> <unar> <orvyraz>
-        //return n_orvyraz(l) && n_operator(l) && n_orvyraz(l);
-        //return n_unar(l) && n_orvyraz(l);
-        return false;
-    } else {
-        return error(2);
-    }
-}
-
-bool n_unar(dll_t *l){
-    if (dll_get_value(l).name == TOK_MINUS){
-        return t_symbol(l, TOK_MINUS);
-    } else if (dll_get_value(l).name == TOK_NOT) {
-        return t_symbol(l, TOK_NOT);
-    } else {
-        return error(2);
-    }
-}
-
-bool n_operator(dll_t *l){
-    if (dll_get_value(l).name == TOK_STAR){
-        return t_symbol(l, TOK_STAR);
-    } else if (dll_get_value(l).name == TOK_DIV) {
-        return t_symbol(l, TOK_DIV);
-    } else if (dll_get_value(l).name == TOK_PLUS) {
-        return t_symbol(l, TOK_PLUS);
-    } else if (dll_get_value(l).name == TOK_MINUS) {
-        return t_symbol(l, TOK_MINUS);
-    } else if (dll_get_value(l).name == TOK_LESS) {
-        return t_symbol(l, TOK_LESS);
-    } else if (dll_get_value(l).name == TOK_LESS_EQ) {
-        return t_symbol(l, TOK_LESS_EQ);
-    } else if (dll_get_value(l).name == TOK_GREATER) {
-        return t_symbol(l, TOK_GREATER);
-    } else if (dll_get_value(l).name == TOK_GREATER_EQ) {
-        return t_symbol(l, TOK_GREATER_EQ);
-    } else if (dll_get_value(l).name == TOK_EQUALS) {
-        return t_symbol(l, TOK_EQUALS);
-    } else if (dll_get_value(l).name == TOK_NOT_EQ) {
-        return t_symbol(l, TOK_NOT_EQ);
-    } else if (dll_get_value(l).name == TOK_CONCAT) {
-        return t_symbol(l, TOK_CONCAT);
-    } else if (dll_get_value(l).name == TOK_AND) {
-        return t_symbol(l, TOK_AND);
-    } else if (dll_get_value(l).name == TOK_OR_2) {
-        return t_symbol(l, TOK_OR_2);
-    } else {
-        return error(2);
-    }
-}
-
-bool n_operand(dll_t *l){
-    return (n_term(l) && n_metoda(l));
-}
-
-bool n_term(dll_t *l){
-    if ((dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == TRUE) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == FALSE) ||
-        dll_get_value(l).name == TOK_INT_LIT ||
-        dll_get_value(l).name == TOK_DOUBLE_LIT ||
-        dll_get_value(l).name == TOK_STRING_LIT){
-        return n_literal(l);
-    } else if (dll_get_value(l).name == TOK_ID) {
-        return t_id(l, NULL);
-    } else if (dll_get_value(l).name == TOK_L_PARENTH) {
-        return t_symbol(l, TOK_L_PARENTH) && n_iterm(l) && t_symbol(l, TOK_R_PARENTH);
-    } else if (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == LIST) {
-        return t_keyword(l, LIST);
-    } else {
-        return error(2);
-    }
-}
-
-bool n_iterm(dll_t *l){
-    if (dll_get_value(l).name == TOK_L_PARENTH ||
-        dll_get_value(l).name == TOK_ID ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == LIST) ||
-        dll_get_value(l).name == TOK_MINUS ||
-        dll_get_value(l).name == TOK_NOT ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == IF) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == TRUE) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == FALSE) ||
-        dll_get_value(l).name == TOK_INT_LIT ||
-        dll_get_value(l).name == TOK_DOUBLE_LIT ||
-        dll_get_value(l).name == TOK_STRING_LIT){
-        return n_vyraz(l) && n_range(l);
-    } else if (dll_get_value(l).name == TOK_R_PARENTH) {
-        return true;
-    } else {
-        return error(2);
-    }
-}
-
-bool n_metoda(dll_t *l){
-    if (dll_get_value(l).name == TOK_DOT){
-        return t_symbol(l, TOK_DOT) && t_id(l, NULL) && n_metoda(l);
-    } else if (dll_get_value(l).name == TOK_L_PARENTH) {
-        return t_symbol(l, TOK_L_PARENTH) && n_args(l) && t_symbol(l, TOK_R_PARENTH) && n_metoda(l);
-    } else if ((dll_get_value(l).name == TOK_EOL && dll_get_value(l).value.i == SAME) ||
-        dll_get_value(l).name == TOK_EOF ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == ELSE) ||
-        (dll_get_value(l).name == TOK_EOL && dll_get_value(l).value.i == OUT) ||
-        dll_get_value(l).name == TOK_R_PARENTH ||
-        dll_get_value(l).name == TOK_COMMA ||
-        dll_get_value(l).name == TOK_MINUS ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == IF) ||
-        dll_get_value(l).name == TOK_SEMICOLON ||
-        dll_get_value(l).name == TOK_DOUBLE_ARROW ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == DO) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == THEN) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == UNTIL) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == BY) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == TO) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == MATCH) ||
-        dll_get_value(l).name == TOK_STAR ||
-        dll_get_value(l).name == TOK_DIV ||
-        dll_get_value(l).name == TOK_PLUS ||
-        dll_get_value(l).name == TOK_LESS ||
-        dll_get_value(l).name == TOK_LESS_EQ ||
-        dll_get_value(l).name == TOK_GREATER ||
-        dll_get_value(l).name == TOK_GREATER_EQ ||
-        dll_get_value(l).name == TOK_EQUALS ||
-        dll_get_value(l).name == TOK_NOT_EQ ||
-        dll_get_value(l).name == TOK_CONCAT ||
-        dll_get_value(l).name == TOK_AND ||
-        dll_get_value(l).name == TOK_OR_2) {
-        return true;
-    } else {
-        return error(2);
-    }
-}
-
-bool n_args(dll_t *l){
-    if (dll_get_value(l).name == TOK_L_PARENTH ||
-        dll_get_value(l).name == TOK_ID ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == LIST) ||
-        dll_get_value(l).name == TOK_MINUS ||
-        dll_get_value(l).name == TOK_NOT ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == IF) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == TRUE) ||
-        (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == FALSE) ||
-        dll_get_value(l).name == TOK_INT_LIT ||
-        dll_get_value(l).name == TOK_DOUBLE_LIT ||
-        dll_get_value(l).name == TOK_STRING_LIT){
-        return n_vyraz(l) && n_narg(l);
-    } else if (dll_get_value(l).name == TOK_R_PARENTH) {
-        return true;
-    } else {
-        return error(2);
-    }
-}
-
-bool n_narg(dll_t *l){
-    if (dll_get_value(l).name == TOK_COMMA){
-        return t_symbol(l, TOK_COMMA) && n_args(l);
-    } else if (dll_get_value(l).name == TOK_R_PARENTH) {
-        return true;
-    } else {
-        return error(2);
-    }
-}
-
-bool n_literal(dll_t *l){
-    if (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == TRUE){
-        return t_keyword(l, TRUE);
-    } else if (dll_get_value(l).name == TOK_KEYWORD && dll_get_value(l).value.k == FALSE) {
-        return t_keyword(l, FALSE);
-    } else if (dll_get_value(l).name == TOK_INT_LIT) {
-        return t_symbol(l, TOK_INT_LIT);
-    } else if (dll_get_value(l).name == TOK_DOUBLE_LIT) {
-        return t_symbol(l, TOK_DOUBLE_LIT);
-    } else if (dll_get_value(l).name == TOK_STRING_LIT) {
-        return t_symbol(l, TOK_STRING_LIT);
-    } else {
-        return error(2);
-    }
+    return 0;
 }
