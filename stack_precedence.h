@@ -1,3 +1,6 @@
+#ifndef PRECEDENCE_STACK_H
+#define PRECEDENCE_STACK_H
+
 // stack 
 typedef enum {
     id_positive = 0,
@@ -38,7 +41,6 @@ typedef struct  Stack
 } stack;
 
 
-
 void stack_init(stack *s);
 
 void stack_dispose(stack *s);
@@ -50,3 +52,7 @@ void stack_pop(stack *s);
 Symbols stack_top(stack *s);
 
 bool stack_is_empty(stack *s);
+
+Symbols first_term(stack *s);
+
+#endif

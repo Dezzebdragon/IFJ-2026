@@ -7,7 +7,7 @@ Author: Igor Lettrich xlettri00
 /*
  Precedence table
 */
-char prec_table[NUM_SYMBOLS][NUM_SYMBOLS] = {
+static char prec_table[NUM_SYMBOLS][NUM_SYMBOLS] = {
 /*          +^1  -^1     *    /    +    -    <    <=   >   >=    ==   !=   (    )    i    $  */
 /* +^1 */   {' ', ' ',  '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '<', '>', '<', '>'},
 /* -^1 */   {' ', ' ',  '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '<', '>', '<', '>'},
@@ -27,7 +27,7 @@ char prec_table[NUM_SYMBOLS][NUM_SYMBOLS] = {
 /*  $  */   {'<', '<',  '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', ' ', '<', ' '}
 };
 
-Symbols token_to_symbol(token_t token){
+static Symbols token_to_symbol(token_t token){
     switch (token.name)
     {
     case TOK_L_PARENTH:
@@ -54,6 +54,10 @@ Symbols token_to_symbol(token_t token){
         return id_minus;
     case TOK_DIV:
         return id_divide;
+    case TOK_EOL:
+        return id_dollar;
+    case TOK_EOF:
+        return id_dollar;
     default:
         break;
     }
@@ -68,40 +72,35 @@ Symbols token_to_symbol(token_t token){
     */
 }
 
-void get_precedence(stack *s, Symbols new_symbol){
-    // in case of > return and PUSH ??? symbol of '>'
-    // in case of < ...
-    // in case of = ...
-    int left_op = stack_top(s);
+static Symbols get_precedence(stack *s, Symbols new_symbol){
+    int left_op = first_term(s);
     int right_op = new_symbol;
-    char precedence = prec_table[right_op][left_op];
-    if(precedence == '>'){
-        stack_push(s, yields_precednece);
+    char precedence = prec_table[left_op][right_op];
+    // in case of left and right operad are $ expression was processed
+    if(left_op == id_dollar && right_op == id_dollar){
+        return id_dollar;
+
     } else if(precedence == '<'){
-        stack_push(s, takes_precednece);
+        return yields_precednece;
+
+    } else if(precedence == '>'){
+        return takes_precednece;
+
+    } else if(precedence == '='){
+        return equal_precedence;
+        // in case of ' ' in precedence table function returns an error symbol
     } else{
-        stack_push(s, equal_precedence);
+        return id_error;
     }
 }
 // checks if symbol is operand
-bool is_oprator(Symbols symbol){
-    switch (symbol)
-        {
-        case id_multipy:
-            return true;
-        case id_divide:
-            return true;
-        case id_plus:
-            return true;
-        case id_minus:
-            return true;
-        default:
-            return false;
-        }
+static bool is_oprator(Symbols symbol){
+    if(symbol <= id_not_equal){ // id_not_equal is the highest value of operators
+        return true;
+    } else return false;
 }
 
-void proccess_expression(stack *s, stack *der_tree){
-    stack_pop(s); // pop >
+static void process_expression(stack *s, stack *der_tree){
     // Rules
     // i --> E
     if(stack_top(s) == id_identifier){
@@ -120,6 +119,7 @@ void proccess_expression(stack *s, stack *der_tree){
             stack_pop(s); // pop + / -
             stack_pop(s); // pop <
             stack_push(s, non_term); // push E
+            return;
         }    
         // E operator E --> E 
         if(is_oprator(stack_top(s))){
@@ -150,20 +150,48 @@ void precedence_init(stack *s){
     stack_init(s);
     stack_push(s, id_dollar);
 }
-// is this nessesary fction
+
 void der_tree_init(stack *der_tree){
     stack_init(der_tree);
 }
-// main function in this
-void precedence_push(stack *s,stack *der_tree, token_t token){
-    //calls helper function
-    Symbols new_symbol = token_to_symbol(token);
-    get_precedence(s, new_symbol);
-    if(stack_top(s) == yields_precednece){
-        // call spracuj vyraz function
-        proccess_expression(s, der_tree);
+
+static void precedence_insert(stack *s, stack *der_tree, Symbols precedence_sign){
+    // if precedence is '<'
+    if(precedence_sign == yields_precednece){
+        // if there is non_term (E) on top of the stack, '<' have to go under that
+        if(stack_top(s) == non_term){
+            stack_pop(s);
+            stack_push(s, precedence_sign);
+            stack_push(s, non_term);
+        } else{
+            // if there is no non_term push '<'
+            stack_push(s, precedence_sign);
+        }
+    // if precedence is '>' process expression
+    }else if(precedence_sign == takes_precednece){
+        process_expression(s, der_tree);
     }
 }
 
+// get new symbol from parser, get precedence and process it with rule if needed
+void precedence_push(stack *s, stack *der_tree, token_t token){
+    Symbols new_symbol = token_to_symbol(token);
+    Symbols precedence = get_precedence(s, new_symbol);
 
-// TO DO: is it valid to merge rules for different symbols, if rules are the same ?, if so rename NUM_SYMBOLS as NUM_RULES
+    // reduce while theres a '>' sign on top of stack
+    while(precedence == takes_precednece){
+        precedence_insert(s, der_tree, takes_precednece);   // calls for one reduction (one rule will be applied)
+        precedence = get_precedence(s, new_symbol);
+    }
+    // push '<' after first term
+    if(precedence == yields_precednece){
+        precedence_insert(s, der_tree, yields_precednece);
+        // push new_symbol after '<'
+        stack_push(s, new_symbol);
+    } else if(precedence == equal_precedence){
+        // '=' only push new_symbol not '=' symbol
+        stack_push(s, new_symbol);
+    } else if(precedence == id_dollar){
+        // comparing $ and $ expression is processed
+    }
+}

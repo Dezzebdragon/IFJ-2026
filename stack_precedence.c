@@ -47,3 +47,14 @@ Symbols stack_top(stack *s){
     // TO DO: handle errors
     return id_error;
 }
+
+Symbols first_term(stack *s){
+        stack_el *tmp = s->top;
+        while(tmp != NULL){
+            if(tmp->data <= id_dollar){
+                return tmp->data;
+            }
+            tmp = tmp->next;
+        }
+        return id_error;
+}
