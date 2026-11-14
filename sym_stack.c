@@ -15,17 +15,18 @@ void stack_init(tstack *s){
     s->topElem = NULL;
 }
 
-void stack_push(tstack* s){
+bool stack_push(tstack* s){
     tnode *root;
     sym_tree_init(&root);
     
     tstackelem *newElem = malloc(sizeof(tstackelem));
     if(newElem == NULL) {
-        return; // error
+        return false; // error
     }
     newElem->stack_elem_data = root;
     newElem->nextElem = s->topElem;
     s->topElem = newElem;
+    return true;
 }
 
 void stack_dispose(tstack *s){
@@ -38,17 +39,16 @@ void stack_dispose(tstack *s){
     }
 }
 
-void stack_pop(tstack *s){
+bool stack_pop(tstack *s){
     if(s->topElem == NULL){
-            // call Error function
-            fprintf(stderr, "Stack is either empty or there only one element in it. \n");
-            return;
+            return false;
         }
         tstackelem *popStackElem = s->topElem;
         tnode *top_root = popStackElem->stack_elem_data;
         sym_tree_dispose(&top_root);
         s->topElem = popStackElem->nextElem;
         free(popStackElem);
+        return true;
 }
 
 tnode** stack_top(tstack *s){
@@ -85,6 +85,30 @@ tdata* stack_search_global(tstack *s, char *k){
         current_stack_elem = current_stack_elem->nextElem;
     }
     return sym_tree_search(current_stack_elem->stack_elem_data, k);
+}
+
+tdata* stack_search_block(tstack *s, char *k){
+    if(s == NULL || s->topElem == NULL){
+        return NULL;
+    }
+    return sym_tree_search(s->topElem->stack_elem_data, k);
+}
+
+bool stack_insert_global(tstack *s, char *k, tdata d){
+    if(s == NULL || s->topElem == NULL){
+        return false;
+    }
+    tstackelem *current_stack_elem = s->topElem;
+    while(current_stack_elem->nextElem != NULL){
+        current_stack_elem = current_stack_elem->nextElem;
+    }
+    // if there already is elem with k value return false (duplicite value)
+    if(sym_tree_search(current_stack_elem->stack_elem_data, k) != NULL){
+        return false;
+    }
+    // inserts new elem
+    current_stack_elem->stack_elem_data = sym_tree_insert(current_stack_elem->stack_elem_data , k, d);
+    return true;
 }
 
 int stack_depth(tstack *s){

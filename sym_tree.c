@@ -22,10 +22,10 @@ static int node_height(tnode *node){
 */
 static void update_height(tnode *node){
     int max = 0;
-    if(node_height(node->lPtr) >= node_height(node->rPtr)){
-        max = node_height(node->lPtr);
+    if(node_height(node->l_ptr) >= node_height(node->r_ptr)){
+        max = node_height(node->l_ptr);
     } else{
-        max = node_height(node->rPtr);
+        max = node_height(node->r_ptr);
     }
     node->height = max + 1;
 }
@@ -40,7 +40,7 @@ static int balance_factor(tnode *node){
     if(node == NULL){
         return 0;
     } else{
-        return node_height(node->lPtr) - node_height(node->rPtr);
+        return node_height(node->l_ptr) - node_height(node->r_ptr);
     }
 }
 /**
@@ -49,9 +49,9 @@ static int balance_factor(tnode *node){
  * @return new root of the subtree
  */
 static tnode* right_rotate(tnode *y){
-    tnode *x = y->lPtr;
-    y->lPtr = x->rPtr;
-    x->rPtr = y;
+    tnode *x = y->l_ptr;
+    y->l_ptr = x->r_ptr;
+    x->r_ptr = y;
 
     update_height(y);
     update_height(x);
@@ -63,9 +63,9 @@ static tnode* right_rotate(tnode *y){
  * @return new root of the subtree
  */
 static tnode* left_rotate(tnode *y){
-    tnode *x = y->rPtr;
-    y->rPtr = x->lPtr;
-    x->lPtr = y;
+    tnode *x = y->r_ptr;
+    y->r_ptr = x->l_ptr;
+    x->l_ptr = y;
 
     update_height(y);
     update_height(x);
@@ -73,47 +73,47 @@ static tnode* left_rotate(tnode *y){
 }
 /**
  * @brief does rotation in caso of disbalance sides of the sym tree
- * @param rootPtr root of the subtree
+ * @param root_ptr root of the subtree
  * @return new root of the subtree
  */
-static tnode* balancer(tnode *rootPtr){
-    update_height(rootPtr);
-    if(balance_factor(rootPtr) > 1){
-        if(balance_factor(rootPtr->lPtr) < 0){ //LR
-            rootPtr->lPtr = left_rotate(rootPtr->lPtr);
-            return right_rotate(rootPtr);
+static tnode* balancer(tnode *root_ptr){
+    update_height(root_ptr);
+    if(balance_factor(root_ptr) > 1){
+        if(balance_factor(root_ptr->l_ptr) < 0){ //LR
+            root_ptr->l_ptr = left_rotate(root_ptr->l_ptr);
+            return right_rotate(root_ptr);
         } else{ //LL
-            return right_rotate(rootPtr);
+            return right_rotate(root_ptr);
         }
-    } else if(balance_factor(rootPtr) < -1){
-        if(balance_factor(rootPtr->rPtr) > 0){ //RL
-            rootPtr->rPtr = right_rotate(rootPtr->rPtr);
-            return left_rotate(rootPtr);
+    } else if(balance_factor(root_ptr) < -1){
+        if(balance_factor(root_ptr->r_ptr) > 0){ //RL
+            root_ptr->r_ptr = right_rotate(root_ptr->r_ptr);
+            return left_rotate(root_ptr);
         }else{ // RR
-            return left_rotate(rootPtr);
+            return left_rotate(root_ptr);
         }
     } else{
-        return rootPtr;
+        return root_ptr;
     }
 }
 
 //creates new empty vv BVS (BST)
-void sym_tree_init(tnode **rootPtr){
-    *rootPtr = NULL;
+void sym_tree_init(tnode **root_ptr){
+    *root_ptr = NULL;
 }
 
 
-tdata* sym_tree_search(tnode *rootPtr, char *k){
-    if(rootPtr == NULL){
+tdata* sym_tree_search(tnode *root_ptr, char *k){
+    if(root_ptr == NULL){
         return NULL;
     } else{
-        if(strcmp(k, rootPtr->key) == 0){
-            return &(rootPtr->data);
+        if(strcmp(k, root_ptr->key) == 0){
+            return &(root_ptr->data);
         } else{
-            if(strcmp(k, rootPtr->key) < 0){
-                return sym_tree_search(rootPtr->lPtr, k);
+            if(strcmp(k, root_ptr->key) < 0){
+                return sym_tree_search(root_ptr->l_ptr, k);
             } else{
-                return sym_tree_search(rootPtr->rPtr, k);
+                return sym_tree_search(root_ptr->r_ptr, k);
             }
         }
     }
@@ -140,36 +140,36 @@ tnode* sym_create_node(char *k, tdata d){
         // TO DO: call error
     }
     newPtr->height = 1;
-    newPtr->lPtr = NULL;
-    newPtr->rPtr = NULL;
+    newPtr->l_ptr = NULL;
+    newPtr->r_ptr = NULL;
     return newPtr;
 }
 
-tnode* sym_tree_insert(tnode *rootPtr, char *k, tdata d){
-    if(rootPtr == NULL){
+tnode* sym_tree_insert(tnode *root_ptr, char *k, tdata d){
+    if(root_ptr == NULL){
         return sym_create_node(k, d);
     } else{
-        if(strcmp(k, rootPtr->key) < 0){
-            rootPtr->lPtr = sym_tree_insert(rootPtr->lPtr, k, d);
+        if(strcmp(k, root_ptr->key) < 0){
+            root_ptr->l_ptr = sym_tree_insert(root_ptr->l_ptr, k, d);
         }else{
-            if(strcmp(k, rootPtr->key) > 0){
-                rootPtr->rPtr = sym_tree_insert(rootPtr->rPtr, k, d);
+            if(strcmp(k, root_ptr->key) > 0){
+                root_ptr->r_ptr = sym_tree_insert(root_ptr->r_ptr, k, d);
             } else{
                 fprintf(stderr, "Dupicite value.\n");
-                return rootPtr;
+                return root_ptr;
             }
         }
     }
-    return balancer(rootPtr);
+    return balancer(root_ptr);
 }
 
-tnode* sym_tree_min(tnode *rootPtr){
-    if(rootPtr == NULL){
+tnode* sym_tree_min(tnode *root_ptr){
+    if(root_ptr == NULL){
         return NULL;
-    } else if(rootPtr->lPtr == NULL){
-        return rootPtr;
+    } else if(root_ptr->l_ptr == NULL){
+        return root_ptr;
     } else{
-        return sym_tree_min(rootPtr->lPtr);
+        return sym_tree_min(root_ptr->l_ptr);
     }
 }
 /**
@@ -193,17 +193,17 @@ static void param_free(tdata *d){
     d->params.num_of_params = 0;
 }
 
-void sym_tree_dispose(tnode **rootPtr){
-    if(*rootPtr == NULL){
+void sym_tree_dispose(tnode **root_ptr){
+    if(*root_ptr == NULL){
         // emply tree
         } else {
-            tnode *node = *rootPtr; // for better readability
-            sym_tree_dispose(&node->lPtr);
-            sym_tree_dispose(&node->rPtr);
+            tnode *node = *root_ptr; // for better readability
+            sym_tree_dispose(&node->l_ptr);
+            sym_tree_dispose(&node->r_ptr);
             param_free(&node->data);
             type_free(node->data.type);
             free(node->key);
             free(node);
-    *rootPtr = NULL;  
+    *root_ptr = NULL;  
         }
 }
