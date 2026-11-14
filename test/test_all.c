@@ -83,7 +83,7 @@ static void test_program_simulation(void)
 
     tdata *run = sym_search(&s, "run");
     CHECK(run != NULL);
-    if (run) { run->is_main = true; run->explicit_ret = true; }
+    if (run) { run->state = STATE_KNOWN; run->explicit_ret = true; }
 
     /* typy, ktore vytvoril "parser", mozu ist prec - tabulka ma kopie */
     type_free(point);
@@ -105,7 +105,7 @@ static void test_program_simulation(void)
           sh->type->members->next->union_type->type_kind == T_UNIT);
 
     /* ---------- telo run ---------- */
-    sym_block_in(&s);
+    CHECK(sym_block_in(&s));
     CHECK(sym_block_depth(&s) == 2);
 
     ins(&s, "a", SYM_VAR, T_INT);
@@ -128,7 +128,11 @@ static void test_program_simulation(void)
     /* z tela vidime globalne funkcie aj triedu */
     CHECK(data_is(sym_search(&s, "area"), SYM_FUNC, T_INT));
     CHECK(data_is(sym_search(&s, "print"), SYM_BUILTIN, T_UNIT));
-    CHECK(sym_search(&s, "run") && sym_search(&s, "run")->is_main);
+    CHECK(sym_search(&s, "run") && sym_search(&s, "run")->state == STATE_KNOWN);
+
+    /* redefinicia v tom istom bloku: parser to zisti cez sym_search_block */
+    CHECK(sym_search_block(&s, "a") != NULL);         /* var a uz v tele je */
+    CHECK(sym_search_block(&s, "area") == NULL);      /* area je globalna, nie v tele */
 
     /* ---------- vnoreny blok (telo while) ---------- */
     sym_block_in(&s);
@@ -151,7 +155,7 @@ static void test_program_simulation(void)
     CHECK(sym_search(&s, "i42") == NULL);
 
     /* ---------- koniec run ---------- */
-    sym_block_out(&s);
+    CHECK(sym_block_out(&s));
     CHECK(sym_block_depth(&s) == 1);
     CHECK(sym_search(&s, "a") == NULL);
     CHECK(sym_search(&s, "s") == NULL);

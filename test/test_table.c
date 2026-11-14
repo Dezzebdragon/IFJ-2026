@@ -10,6 +10,12 @@
 #include "test_utils.h"
 #include "tree_helpers.h"
 
+/*
+ * sym_insert_global je definovana v sym_table.c, ale chyba jej prototyp
+ * v sym_table.h. Kym ho tam nepridas, deklaruje ju test sam.
+ */
+bool sym_insert_global(tstack *s, char *k, tdata d);
+
 /* vlozi symbol cez fasadu: vytvori typ, vlozi, svoj typ uvolni */
 static void ins(tstack *s, char *k, sym_kind_t kind, type_kind_t tk)
 {
@@ -114,8 +120,9 @@ static void test_search_live_pointer(void)
     ins(&s, "run", SYM_FUNC, T_UNIT);
     tdata *d = sym_search(&s, "run");
     CHECK(d != NULL);
-    if (d) d->is_main = true;
-    CHECK(sym_search(&s, "run") && sym_search(&s, "run")->is_main);
+    if (d) { d->state = STATE_KNOWN; d->explicit_ret = true; }
+    d = sym_search(&s, "run");
+    CHECK(d && d->state == STATE_KNOWN && d->explicit_ret);
     sym_dispose(&s);
 }
 
@@ -302,6 +309,119 @@ static void test_params_freed_on_block_out(void)
     sym_dispose(&s);
 }
 
+/* ---------------- sym_block_in / sym_block_out (bool) ---------------- */
+
+static void test_block_in_out_return_values(void)
+{
+    tstack s;
+    sym_init(&s);
+    CHECK(sym_block_in(&s) == true);
+    CHECK(sym_block_in(&s) == true);
+    CHECK(sym_block_depth(&s) == 3);
+    CHECK(sym_block_out(&s) == true);
+    CHECK(sym_block_out(&s) == true);
+    CHECK(sym_block_out(&s) == true);          /* aj globalny blok */
+    CHECK(sym_block_depth(&s) == 0);
+    CHECK(sym_block_out(&s) == false);         /* nic uz nie je otvorene */
+    CHECK(sym_block_depth(&s) == 0);
+    sym_dispose(&s);
+}
+
+/* ---------------- stav symbolu (sym_state_t) ---------------- */
+
+static void test_symbol_state(void)
+{
+    tstack s;
+    sym_init(&s);
+    ins(&s, "f", SYM_FUNC, T_UNKNOWN);
+    tdata *f = sym_search_global(&s, "f");
+    CHECK(f && f->state == STATE_UNKNOWN);     /* vynulovane tdata */
+
+    if (f) f->state = STATE_DEFINED;           /* parametre zname */
+    CHECK(sym_search_global(&s, "f")->state == STATE_DEFINED);
+
+    /* odvodeny navratovy typ: stary typ uvolnit, ulozit kopiu noveho */
+    if (f) {
+        type_t *ret = type_create(T_INT);
+        type_free(f->type);
+        f->type = type_copy(ret);
+        f->state = STATE_KNOWN;
+        type_free(ret);
+    }
+    CHECK(data_is(sym_search_global(&s, "f"), SYM_FUNC, T_INT));
+    CHECK(sym_search_global(&s, "f")->state == STATE_KNOWN);
+    sym_dispose(&s);                           /* ASan: novy typ sa uvolni */
+}
+
+/* ---------------- sym_search_block ---------------- */
+
+static void test_search_block(void)
+{
+    tstack s;
+    sym_init(&s);
+    ins(&s, "g", SYM_FUNC, T_INT);
+    CHECK(data_is(sym_search_block(&s, "g"), SYM_FUNC, T_INT));   /* globalny = vrchny */
+
+    sym_block_in(&s);
+    CHECK(sym_search_block(&s, "g") == NULL);  /* uz nie je vo vrchnom bloku */
+    CHECK(sym_search(&s, "g") != NULL);
+
+    ins(&s, "x", SYM_VAR, T_INT);
+    CHECK(data_is(sym_search_block(&s, "x"), SYM_VAR, T_INT));
+
+    /* typicke pouzitie: kontrola redefinicie pred vlozenim */
+    CHECK(sym_search_block(&s, "x") != NULL);  /* x v bloku uz je -> chyba 4 */
+    CHECK(sym_search_block(&s, "y") == NULL);  /* y nie je -> mozno vlozit */
+
+    sym_block_in(&s);
+    CHECK(sym_search_block(&s, "x") == NULL);  /* vo vnorenom bloku je x volne (zatienenie) */
+    sym_dispose(&s);
+}
+
+/* ---------------- sym_insert_global ---------------- */
+
+static bool g_ins(tstack *s, char *k, sym_kind_t kind, type_kind_t tk)
+{
+    type_t *t = type_create(tk);
+    bool ok = sym_insert_global(s, k, mk_data(kind, t));
+    type_free(t);
+    return ok;
+}
+
+static void test_insert_global(void)
+{
+    tstack s;
+    sym_init(&s);
+    sym_block_in(&s);
+    sym_block_in(&s);                          /* sme hlboko v tele */
+
+    CHECK(g_ins(&s, "late", SYM_FUNC, T_STRING) == true);
+    CHECK(sym_block_depth(&s) == 3);
+    CHECK(data_is(sym_search_global(&s, "late"), SYM_FUNC, T_STRING));
+    CHECK(sym_search_block(&s, "late") == NULL);
+
+    CHECK(g_ins(&s, "late", SYM_VAR, T_INT) == false);   /* duplicita */
+    CHECK(data_is(sym_search_global(&s, "late"), SYM_FUNC, T_STRING));
+
+    /* parametre sa daju pridat aj symbolu vlozenemu cez sym_insert_global */
+    CHECK(add_p(sym_search_global(&s, "late"), "a", T_INT));
+    CHECK(sym_search_global(&s, "late")->params.num_of_params == 1);
+
+    sym_block_out(&s);
+    sym_block_out(&s);
+    CHECK(data_is(sym_search(&s, "late"), SYM_FUNC, T_STRING));  /* prezilo bloky */
+    sym_dispose(&s);
+}
+
+static void test_insert_global_empty_table(void)
+{
+    tstack s;
+    sym_init(&s);
+    sym_block_out(&s);                         /* zavrie aj globalny blok */
+    CHECK(g_ins(&s, "x", SYM_FUNC, T_INT) == false);
+    sym_dispose(&s);
+}
+
 static void test_dispose(void)
 {
     tstack s;
@@ -334,6 +454,11 @@ int main(void)
     RUN(test_param_class_and_union_types);
     RUN(test_class_attributes);
     RUN(test_params_freed_on_block_out);
+    RUN(test_block_in_out_return_values);
+    RUN(test_symbol_state);
+    RUN(test_search_block);
+    RUN(test_insert_global);
+    RUN(test_insert_global_empty_table);
     RUN(test_dispose);
     return SUMMARY();
 }

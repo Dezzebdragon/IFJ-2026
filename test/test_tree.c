@@ -25,7 +25,7 @@ static void test_create_node(void)
         CHECK(strcmp(n->key, "abc") == 0);
         CHECK(data_is(&n->data, SYM_VAR, T_INT));
         CHECK(n->data.type != t);            /* uzol ma vlastnu kopiu typu */
-        CHECK(n->lPtr == NULL && n->rPtr == NULL);
+        CHECK(n->l_ptr == NULL && n->r_ptr == NULL);
     }
     type_free(t);
     sym_tree_dispose(&n);
@@ -109,8 +109,8 @@ static void test_avl_rotations(void)
         for (int i = 0; i < 3; i++)
             tree_ins(&root, cases[c][i], SYM_VAR, T_INT);
         CHECK(root && strcmp(root->key, "b") == 0);
-        CHECK(root && root->lPtr && strcmp(root->lPtr->key, "a") == 0);
-        CHECK(root && root->rPtr && strcmp(root->rPtr->key, "c") == 0);
+        CHECK(root && root->l_ptr && strcmp(root->l_ptr->key, "a") == 0);
+        CHECK(root && root->r_ptr && strcmp(root->r_ptr->key, "c") == 0);
         CHECK(tree_valid(root));
         sym_tree_dispose(&root);
     }
@@ -208,13 +208,14 @@ static void test_search_returns_live_pointer(void)
     tree_ins(&root, "f", SYM_FUNC, T_UNIT);
     tdata *d = sym_tree_search(root, "f");
     CHECK(d != NULL);
+    CHECK(d && d->state == STATE_UNKNOWN);         /* mk_data nuluje -> prvy stav */
     if (d) {
-        d->is_main = true;
+        d->state = STATE_KNOWN;
         d->explicit_ret = true;
         d->line = 42;
     }
     d = sym_tree_search(root, "f");
-    CHECK(d && d->is_main && d->explicit_ret && d->line == 42);
+    CHECK(d && d->state == STATE_KNOWN && d->explicit_ret && d->line == 42);
     sym_tree_dispose(&root);
 }
 

@@ -35,14 +35,14 @@ static inline void tree_ins(tnode **root, char *k, sym_kind_t kind, type_kind_t 
 
 static inline int tree_count(tnode *t)
 {
-    return t ? 1 + tree_count(t->lPtr) + tree_count(t->rPtr) : 0;
+    return t ? 1 + tree_count(t->l_ptr) + tree_count(t->r_ptr) : 0;
 }
 
 /* skutocna vyska (prazdny strom = 0, list = 1) */
 static inline int tree_real_height(tnode *t)
 {
     if (!t) return 0;
-    int l = tree_real_height(t->lPtr), r = tree_real_height(t->rPtr);
+    int l = tree_real_height(t->l_ptr), r = tree_real_height(t->r_ptr);
     return 1 + (l > r ? l : r);
 }
 
@@ -51,14 +51,14 @@ static inline bool tree_is_bst(tnode *t, const char *lo, const char *hi)
     if (!t) return true;
     if (lo && strcmp(t->key, lo) <= 0) return false;
     if (hi && strcmp(t->key, hi) >= 0) return false;
-    return tree_is_bst(t->lPtr, lo, t->key) && tree_is_bst(t->rPtr, t->key, hi);
+    return tree_is_bst(t->l_ptr, lo, t->key) && tree_is_bst(t->r_ptr, t->key, hi);
 }
 
 static inline bool tree_is_avl(tnode *t)
 {
     if (!t) return true;
-    int d = tree_real_height(t->lPtr) - tree_real_height(t->rPtr);
-    return d >= -1 && d <= 1 && tree_is_avl(t->lPtr) && tree_is_avl(t->rPtr);
+    int d = tree_real_height(t->l_ptr) - tree_real_height(t->r_ptr);
+    return d >= -1 && d <= 1 && tree_is_avl(t->l_ptr) && tree_is_avl(t->r_ptr);
 }
 
 /* ulozene height sedi so skutocnou vyskou (s konstantnym posunom) */
@@ -66,7 +66,7 @@ static inline bool tree_heights_rec(tnode *t, int off)
 {
     if (!t) return true;
     if (t->height - tree_real_height(t) != off) return false;
-    return tree_heights_rec(t->lPtr, off) && tree_heights_rec(t->rPtr, off);
+    return tree_heights_rec(t->l_ptr, off) && tree_heights_rec(t->r_ptr, off);
 }
 
 static inline bool tree_heights_consistent(tnode *t)
