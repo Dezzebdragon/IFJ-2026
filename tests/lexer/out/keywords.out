@@ -20,11 +20,12 @@ KEYWORD for
 KEYWORD List
 KEYWORD match
 KEYWORD type
-EOL_SAME
+EOL
 ID Def
 ID int
 ID main
 ID Main
 ID string
 ID unit
+EOL
 EOF

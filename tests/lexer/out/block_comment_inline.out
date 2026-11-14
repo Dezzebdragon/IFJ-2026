@@ -1,7 +1,8 @@
 ID a
 ID b
 ID d
-EOL_SAME
+EOL
 KEYWORD val
 ID x
+EOL
 EOF

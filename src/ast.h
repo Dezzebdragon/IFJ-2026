@@ -12,14 +12,11 @@ Author: Daniel Christopher Vuckan (xvuckad00)
 
 
 typedef enum{
-    // definitions
     AST_PROGRAM,// list of definitions
     AST_FUNC_DEF,// def name(params): type = body
     AST_PARAM,// name : type (type in dtype)
     AST_TYPE_DEF,// type name = union (union type in dtype)
     AST_CLASS_DEF,//case class name(params)
-
-    // statements
     AST_BLOCK,// list of statements 
     AST_VAL,// val name [: type] = value
     AST_VAR,// var name [: type] = value
@@ -30,8 +27,6 @@ typedef enum{
     AST_MATCH,// value match { cases }
     AST_CASE,// case pattern [if guard] => body
     AST_RETURN,// return [value]
-
-    // expressions
     AST_BINOP,// left op right
     AST_UNOP,// op operand
     AST_CALL,// name(args) function, builtin or class constructor
@@ -40,10 +35,10 @@ typedef enum{
     AST_LITERAL,// Int, Double, String, Boolean, ()
 
     // patterns (inside case)
-    AST_PAT_LITERAL,// case 0
-    AST_PAT_TYPED,// case n: Int (binds name, type in dtype)
-    AST_PAT_CLASS,// case Point(a, b)
-    AST_PAT_WILDCARD, // case _
+    AST_CASE_LITERAL,// case 0
+    AST_CASE_TYPED,// case n: Int (binds name, type in dtype)
+    AST_CASE_CLASS,// case Point(a, b)
+    AST_CASE_SINK, // case _
 } ast_kind_t;
 
 typedef struct ast_t ast_t;
@@ -53,11 +48,11 @@ typedef struct ast_t ast_t;
  */
 struct ast_t{
     ast_kind_t kind;
-    char *name; //ID, !ID == NULL
+    char *name; //ID, !ID = NULL
 
     type_t *type; //type, return type
 
-    ast_t *next;    // next item in list (defs, statements, params, args, cases, guards)
+    ast_t *next; // next item in list (defs, statements, params, args, cases, guards)
 
     union{
         struct { ast_t *defs; } program; // func, type, class
@@ -70,19 +65,18 @@ struct ast_t{
         struct { tok_name_t op; ast_t *left; ast_t *right; } binop;
         struct { tok_name_t op; ast_t *operand; } unop;
 
-        struct { ast_t *cond; ast_t *body; } loop;          // while
-        struct { ast_t *from; ast_t *to; ast_t *step;  // step NULL = default 1
-                 ast_t *guards; ast_t *body;
-                 bool inclusive; } for_loop;                           // inclusive: to = true, until = false
+        struct { ast_t *cond; ast_t *body; } loop;// while
+        struct { ast_t *from; ast_t *to; ast_t *step; // step NULL = default (1)
+                 ast_t *guards; ast_t *body; bool inclusive; } for_loop; // inclusive: to = true, until = false
 
         struct { ast_t *cond, *then_node, *else_node; bool is_expr; } if_node; // else NULL = no else
         struct { ast_t *value, *cases; } match;
-        struct { ast_t *pattern, *guard, *body; } case_node;     // guard NULL = none
+        struct { ast_t *pattern, *guard, *body; } case_node;// guard NULL = none
 
         struct { ast_t *args; } call;
-        struct { ast_t *object; } member;                        // attribute name in name
-        struct { token_value_t value; } literal;                      // kind of literal in dtype
-        struct { ast_t *fields; } class;                     // class name in name, sub patterns in list
+        struct { ast_t *object; } member;
+        struct { token_value_t value; } literal;  // kind of literal in type
+        struct { ast_t *fields; } class;
     } as;
 };
 
@@ -111,6 +105,18 @@ void ast_append(ast_t **list, ast_t *node);
  * @param root program node (NULL is allowed)
  */
 void ast_dispose(ast_t *root);
+
+/**
+ * @brief prints node and all its data on stderr (debugging)
+ * child nodes are printed in short form (kind + name), lists as comma separated items, ex:
+ *   node: max
+ *   kind: FUNC_DEF
+ *   type: Int
+ *   params: a: Int, b: Int
+ *   body: BLOCK (2 items)
+ * @param node node to print (NULL is allowed)
+ */
+void ast_print_node(ast_t *node);
 
 /**
  * @brief recursively frees node and every node after it in the list

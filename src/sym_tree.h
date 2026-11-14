@@ -1,3 +1,5 @@
+#ifndef SYM_TREE_H
+#define SYM_TREE_H
 #include "sym_type.h"
 
 /**
@@ -16,15 +18,20 @@ typedef struct {
     size_t num_of_params; 
 } param_list;
 
-/*
-FUNCTION STATES 
+/**
+ * @brief How much the symbol table knows about a symbol.
+ *
+ * Used for functions, type aliases and case classes. Aliases and
+ * case classes use only SYM_UNKNOWN and SYM_KNOWN.
+ */
 typedef enum {
-    FN_PENDING,
-    FN_ANALYZING,
-    FN_DONE
-} fn_state_t;
-// TO DO: need to be considered
-*/
+    STATE_UNKNOWN,   /**< the symbol is known to exist, nothing else
+                       (parameters, return type, aliased type, attributes) are not known yet */
+    STATE_DEFINED,   /**< function only: name and parameters are known,
+                       the return type is not known yet */
+    STATE_KNOWN      /**< everything is known: name, parameters / attributes
+                       and the (return) type */
+} sym_state_t;
 
 // Symbols
 typedef enum {
@@ -40,12 +47,10 @@ typedef enum {
 typedef struct TData{
     sym_kind_t kind;
     type_t *type; 
-    unsigned int line; 
-    unsigned int uid; // helps CodeGen with shadoving
     
     /* --- functions --- */
+    sym_state_t state;
     param_list params;
-    bool is_main; // @main
     bool explicit_ret; // for example: if there is return in the foo, it has to have explicit return type defined in the head of foo
 } tdata;
 //------------------------------------------------------------------------
@@ -53,30 +58,30 @@ typedef struct TNode{
     char *key; 
     tdata data;
     int height;
-    struct TNode *lPtr;
-    struct TNode *rPtr;
+    struct TNode *l_ptr;
+    struct TNode *r_ptr;
 } tnode;
 
 /**
  * @brief Initializes an empty tree.
  *
- * @param rootPtr Address of the root pointer.
+ * @param root_ptr Address of the root pointer.
  */
-void sym_tree_init(tnode **rootPtr);
+void sym_tree_init(tnode **root_ptr);
 /**
  * @brief Recursively frees the whole tree with its values.
  *
- * @param rootPtr Address of the root pointer.
+ * @param root_ptr Address of the root pointer.
  */
-void sym_tree_dispose(tnode **rootPtr);
+void sym_tree_dispose(tnode **root_ptr);
 /**
  * @brief Searches for a key in the tree.
  *
- * @param rootPtr root of the tree
+ * @param root_ptr root of the tree
  * @param k key
  * @return Pointer to the data of the found node, or NULL if the key is not in the tree.
  */
-tdata* sym_tree_search(tnode *rootPtr, char *k);
+tdata* sym_tree_search(tnode *root_ptr, char *k);
 /*
 @brief allocates and creates new node in sym table tree, also inserts data and key into it. Sets its sons on NULL.
 @param pointer on key, data
@@ -103,17 +108,18 @@ tnode* sym_create_node(char *k, tdata d);
  * If the key already exists, the original node is kept unchanged
  * and "Duplicite value" is printed to stderr.
  *
- * @param rootPtr Root of the tree.
+ * @param root_ptr Root of the tree.
  * @param k key
  * @param d data
  * @return New root of the tree (it may change after a rotation).
  */
-tnode* sym_tree_insert(tnode *rootPtr, char *k, tdata d);
+tnode* sym_tree_insert(tnode *root_ptr, char *k, tdata d);
 /**
  * @brief Finds the node with the smallest key.
  *
- * @param rootPtr root of the tree.
+ * @param root_ptr root of the tree.
  * @return Pointer to the node with the smallest key,
  *         or NULL if the tree is empty.
  */
-tnode* sym_tree_min(tnode *rootPtr);
+tnode* sym_tree_min(tnode *root_ptr);
+#endif

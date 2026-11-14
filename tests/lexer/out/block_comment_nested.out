@@ -1,5 +1,6 @@
 ID a
 ID b
-EOL_SAME
+EOL
 ID c
+EOL
 EOF

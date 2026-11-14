@@ -1,0 +1,7 @@
+PROGRAM
+  FUNC_DEF f: Int | Unit
+    param: PARAM x: Int | String
+    param: PARAM p: Point
+    body: BLOCK
+      RETURN
+        value: NULL

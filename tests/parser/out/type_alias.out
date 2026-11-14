@@ -1,0 +1,3 @@
+PROGRAM
+  TYPE_DEF Num = Int | Double
+  TYPE_DEF Name = String

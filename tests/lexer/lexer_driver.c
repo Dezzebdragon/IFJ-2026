@@ -13,7 +13,7 @@ one token per line on stdout in a position-independent format:
     INT <value>          decimal (%d)
     DOUBLE <value>       hex float (%a), same form as IFJcode26 float@
     STRING "<escaped>"   \n \t \r \\ \" re-escaped, other non-printables \xHH
-    EOL_IN | EOL_SAME | EOL_OUT | EOF
+    EOL | INDENT | DEDENT | EOF
 On TOK_ERROR it prints "ERROR" and exits with code 1 (lexical error).
 */
 
@@ -49,11 +49,10 @@ static void print_string(const char *s)
 static const char *simple_name(tok_name_t n)
 {
     switch (n) {
-        case TOK_EOL_IN:           return "EOL_IN";
-        case TOK_EOL_SAME:         return "EOL_SAME";
-        case TOK_EOL_OUT:          return "EOL_OUT";
         case TOK_EOF:              return "EOF";
         case TOK_EOL:              return "EOL";
+        case TOK_INDENT:           return "INDENT";
+        case TOK_DEDENT:           return "DEDENT";
         case TOK_L_PARENTH:        return "(";
         case TOK_R_PARENTH:        return ")";
         case TOK_L_BRACKET:        return "[";
@@ -66,7 +65,6 @@ static const char *simple_name(tok_name_t n)
         case TOK_OR_1:             return "|";
         case TOK_OR_2:             return "||";
         case TOK_STAR:             return "*";
-        case TOK_UNIT:             return "()";
         case TOK_LESS:             return "<";
         case TOK_GREATER:          return ">";
         case TOK_LESS_EQ:          return "<=";

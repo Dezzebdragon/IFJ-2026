@@ -1,8 +1,11 @@
 KEYWORD def
 ID f
-()
+(
+)
 =
-EOL_IN
+EOL
+INDENT
 INT 1
-EOL_OUT
+EOL
+DEDENT
 EOF

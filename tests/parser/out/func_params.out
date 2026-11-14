@@ -1,0 +1,9 @@
+PROGRAM
+  FUNC_DEF add: Unit
+    param: PARAM a: Int
+    param: PARAM b: Double
+    param: PARAM s: String
+    param: PARAM ok: Boolean
+    body: BLOCK
+      RETURN
+        value: NULL

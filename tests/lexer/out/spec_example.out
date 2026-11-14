@@ -1,7 +1,7 @@
 KEYWORD import
 ID ifj26
 .*
-EOL_SAME
+EOL
 KEYWORD def
 ID factorial
 (
@@ -12,53 +12,60 @@ KEYWORD Int
 :
 KEYWORD Int
 =
-EOL_IN
+EOL
+INDENT
 KEYWORD var
 ID result
 =
 INT 1
-EOL_SAME
+EOL
 KEYWORD var
 ID i
 :
 KEYWORD Int
 =
 ID n
-EOL_SAME
+EOL
 KEYWORD while
 ID i
 >
 INT 1
 KEYWORD do
-EOL_IN
+EOL
+INDENT
 ID result
 =
 ID result
 *
 ID i
-EOL_SAME
+EOL
 ID i
 =
 ID i
 -
 INT 1
-EOL_OUT
+EOL
+DEDENT
 ID result
-EOL_OUT
+EOL
+DEDENT
 @main
 KEYWORD def
 ID runFoo
-()
+(
+)
 :
 KEYWORD Unit
 =
-EOL_IN
+EOL
+INDENT
 KEYWORD val
 ID n
 =
 ID readInt
-()
-EOL_SAME
+(
+)
+EOL
 KEYWORD val
 ID result
 =
@@ -66,15 +73,16 @@ ID factorial
 (
 ID n
 )
-EOL_SAME
+EOL
 ID print
 (
 ID result
 )
-EOL_SAME
+EOL
 ID print
 (
 STRING "\n"
 )
-EOL_OUT
+EOL
+DEDENT
 EOF

@@ -10,6 +10,7 @@ OBJS = $(patsubst %.c,%.o,$(wildcard src/*.c))
 INPUT = tests/ifj26/template.txt
 SUITE = $(filter parser lexer,$(MAKECMDGOALS))
 LEXER_DRIVER = tests/lexer/lexer_driver
+PARSER_DRIVER = tests/parser/parser_driver
 
 ZIP = xvuckad00.zip
 
@@ -28,21 +29,28 @@ src/%.o: src/%.c src/*.h
 $(LEXER_DRIVER): tests/lexer/lexer_driver.c src/lexer.o src/lexer.h
 	$(CC) $(CFLAGS) -Isrc tests/lexer/lexer_driver.c src/lexer.o -o $@
 
-#make test | make test lexer [T=<test_name>] | make test parser
-test: $(TARGET) $(if $(filter lexer,$(SUITE)),$(LEXER_DRIVER))
+#black-box parser test driver (parser.c without its main + all other modules)
+tests/parser/parser.o: src/parser.c src/*.h
+	$(CC) $(CFLAGS) -Dmain=ifj26_main -c $< -o $@
+
+$(PARSER_DRIVER): tests/parser/parser_driver.c tests/parser/parser.o $(filter-out src/parser.o,$(OBJS))
+	$(CC) $(CFLAGS) -Isrc $^ -o $@
+
+#make test | make test lexer [T=<test_name>] | make test parser [T=<test_name>]
+test: $(if $(filter lexer,$(SUITE)),$(LEXER_DRIVER),$(if $(filter parser,$(SUITE)),$(PARSER_DRIVER),$(TARGET)))
 ifeq ($(SUITE),)
 	bash tests/ifj26_test.sh $(TARGET)
 else ifeq ($(SUITE),lexer)
 	bash tests/lexer/lexer_test.sh $(LEXER_DRIVER) $(T)
 else
-	bash tests/$(SUITE)/$(SUITE)_test.sh $(TARGET)
+	bash tests/parser/parser_test.sh $(PARSER_DRIVER) $(T)
 endif
 
 parser lexer:
 	@:
 
 clean:
-	rm -f src/*.o $(TARGET) $(LEXER_DRIVER) ifj26_is-it-ok_*.log
+	rm -f src/*.o tests/parser/parser.o $(TARGET) $(LEXER_DRIVER) $(PARSER_DRIVER) ifj26_is-it-ok_*.log
 
 final: clean
 	rm -f $(ZIP)

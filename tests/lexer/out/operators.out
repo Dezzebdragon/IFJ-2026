@@ -1,6 +1,7 @@
 (
 )
-()
+(
+)
 [
 ]
 =
@@ -26,15 +27,16 @@
 ,
 .
 .*
-EOL_SAME
+EOL
 ID a
 .
 ID b
 ID x
 .*
 ID f
-()
-EOL_SAME
+(
+)
+EOL
 !
 ID x
 -
@@ -45,4 +47,5 @@ ID b
 ID a
 <=
 ID b
+EOL
 EOF

@@ -1,3 +1,5 @@
+#ifndef SYM_STACK_H
+#define SYM_STACK_H
 #include "sym_tree.h"
 
 /**
@@ -34,8 +36,9 @@ void stack_dispose(tstack *s);
  * Unsuccessful allocation will be handled by an error function.
  *
  * @param s Pointer to the stack.
+ * @return false malloc was unsuccesful, else returns true
  */
-void stack_push(tstack* s);
+bool stack_push(tstack* s);
 /**
  * @brief Removes the top tree (block) from the stack.
  *
@@ -43,8 +46,10 @@ void stack_push(tstack* s);
  * an error is reported and nothing is removed.
  *
  * @param s Pointer to the stack.
+ * @return false if stack empty before pop, else returns true
+ *         
  */
-void stack_pop(tstack *s);
+bool stack_pop(tstack *s);
 /**
  * @brief Returns the address of the root of the top tree.
  *
@@ -73,6 +78,11 @@ tdata* stack_search(tstack *s, char *k);
  *         or if the stack is empty.
  */
 tdata* stack_search_global(tstack *s, char *k);
+
+bool stack_insert_global(tstack *s, char *k, tdata d);
+
+tdata* stack_search_block(tstack *s, char *k);
+
 /**
  * @brief Counts the number of blocks on the stack.
  *
@@ -80,3 +90,4 @@ tdata* stack_search_global(tstack *s, char *k);
  * @return Number of elements in the stack (0 if empty).
  */
 int stack_depth(tstack *s);
+#endif

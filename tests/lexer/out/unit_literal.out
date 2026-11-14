@@ -1,12 +1,15 @@
 ID x
 =
-()
-EOL_SAME
+(
+)
+EOL
 ID y
 =
 (
 )
-EOL_SAME
+EOL
 ID f
-()
+(
+)
+EOL
 EOF

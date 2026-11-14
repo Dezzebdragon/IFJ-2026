@@ -1,3 +1,5 @@
+#ifndef SYM_TABLE_H
+#define SYM_TABLE_H
 #include "sym_stack.h"
 // Symtable data type
 
@@ -25,14 +27,16 @@ bool sym_insert(tstack *s, char *k, tdata d);
  * @brief Opens a new block (scope).
  *
  * @param s Pointer to the symbol table.
+ * @return false if there was an unsucceful malloc, true in case of success 
  */
-void sym_block_in(tstack *s);
+bool sym_block_in(tstack *s);
 /**
  * @brief Closes the current (top) block.
  *
  * @param s Pointer to the symbol table.
+ * @return false if there was an empty stack, true elsewhere 
  */
-void sym_block_out(tstack *s);
+bool sym_block_out(tstack *s);
 /**
  * @brief Returns the number of open blocks.
  *
@@ -40,6 +44,9 @@ void sym_block_out(tstack *s);
  * @return Number of blocks on the stack.
  */
 int sym_block_depth(tstack *s);
+
+tdata* sym_search_block(tstack *s, char *k);
+
 /**
  * @brief Searches for a symbol in all scopes of blocks. From top to bottom (global)
  *
@@ -80,3 +87,6 @@ bool sym_add_param(tdata *d, char *par_name, type_t *par_type);
  * @return Pointer to the data of the found symbol, or NULL if not found.
  */
 tdata* sym_search_global(tstack *s, char *k);
+
+bool sym_insert_global(tstack *s, char *k, tdata d);
+#endif

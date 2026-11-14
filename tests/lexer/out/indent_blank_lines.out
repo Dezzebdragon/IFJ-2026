@@ -1,24 +1,27 @@
 KEYWORD def
 ID f
-()
+(
+)
 :
 KEYWORD Unit
 =
-EOL_IN
+EOL
+INDENT
 ID a
 =
 INT 1
-EOL_SAME
+EOL
 ID b
 =
 INT 2
-EOL_SAME
+EOL
 ID c
 =
 INT 3
-EOL_SAME
+EOL
 ID d
 =
 INT 4
-EOL_OUT
+EOL
+DEDENT
 EOF

@@ -12,6 +12,11 @@ static token_t peek_token;
 static tstack s;
 static ast_t prog;
 
+//TODO SYMTABLE name of function whose body is being parsed (NULL outside), used by return
+static char *cur_func = NULL;
+//TODO SYMTABLE true after @main def was parsed, checked at end of program
+static bool has_main = false;
+
 void program_end(){
     //dealocates data structs TODO
     sym_dispose(&s);
@@ -43,7 +48,6 @@ bool t_keyword(keyword_t k,  token_t t){
     }
 }
 
-//TODO SYMTABLE
 bool t_id(char *id,  token_t t){
     if (t.name == TOK_ID){
         if (id != NULL){
@@ -172,8 +176,6 @@ void n_nvargs(ast_t **list){
         field->name = t.value.s.data;
         ast_append(list, field);
 
-        //TODO SYMTABLE insert bound name into case scope
-
         n_nvargs(list);
     }
     else if (!t_symbol(TOK_R_PARENTH, peek_token))
@@ -193,8 +195,6 @@ void n_vargs(ast_t **list){
         ast_t *field = ast_new(AST_ID);
         field->name = t.value.s.data;
         ast_append(list, field);
-
-        //TODO SYMTABLE insert bound name into case scope
 
         n_nvargs(list);
     }
@@ -216,11 +216,25 @@ ast_t *n_nvzor(token_t id){
         }
 
         //case n: Int
-        ast_t *pat = ast_new(AST_PAT_TYPED);
+        ast_t *pat = ast_new(AST_CASE_TYPED);
         pat->name = id.value.s.data;
-        pat->dtype = n_datatypes();
+        pat->type = n_datatypes();
 
-        //TODO SYMTABLE insert bound name into case scope
+        //open block
+        if (sym_search_block(&s, pat->name) != NULL)
+        {
+            exit_error(ERR_REDEF, "redefinition of name in pattern");
+        }
+
+        tdata d = {0};
+        d.kind = SYM_VAL; //cannotchange
+        d.state = STATE_KNOWN;
+        d.type = pat->type;
+
+        if (!sym_insert(&s, pat->name, d))
+        {
+            exit_error(ERR_INTERNAL, "failed to insert pattern name into symtable");
+        }
 
         return pat;
     }
@@ -232,11 +246,16 @@ ast_t *n_nvzor(token_t id){
             exit_error(ERR_SYNTAX, "expected '('");
         }
 
-        //case Point(a, b)
-        ast_t *pat = ast_new(AST_PAT_CLASS);
+        //case
+        ast_t *pat = ast_new(AST_CASE_CLASS);
         pat->name = id.value.s.data;
 
-        //TODO SYMTABLE check that name is a defined case class
+        //check if class is defined
+        tdata *cls = sym_search_global(&s, pat->name);
+        if (cls == NULL || cls->kind != SYM_CLASS)
+        {
+            exit_error(ERR_UNDEF, "undefined case class in pattern");
+        }
 
         n_vargs(&pat->as.class.fields);
 
@@ -244,6 +263,39 @@ ast_t *n_nvzor(token_t id){
         if (!t_symbol(TOK_R_PARENTH, t))
         {
             exit_error(ERR_SYNTAX, "expected ')'");
+        }
+
+        //check arguments
+        param_elem *attr = cls->params.head_param;
+        for (ast_t *f = pat->as.class.fields; f != NULL; f = f->next)
+        {
+            if (attr == NULL)
+            {
+                exit_error(ERR_ARGS, "too many names in class pattern");
+            }
+
+            //case param redefinition
+            if (sym_search_block(&s, f->name) != NULL)
+            {
+                exit_error(ERR_REDEF, "redefinition of name in pattern");
+            }
+
+            tdata d = {0};
+            d.kind = SYM_VAL;
+            d.state = STATE_KNOWN;
+            d.type = attr->param_type;    //insert makes a copy
+
+            if (!sym_insert(&s, f->name, d))
+            {
+                exit_error(ERR_INTERNAL, "failed to insert pattern name into symtable");
+            }
+
+            attr = attr->next_param;
+        }
+
+        if (attr != NULL)
+        {
+            exit_error(ERR_ARGS, "too few names in class pattern");
         }
 
         return pat;
@@ -264,27 +316,27 @@ ast_t *n_vzor(){
         t = next_token();
 
         //case 0
-        ast_t *pat = ast_new(AST_PAT_LITERAL);
+        ast_t *pat = ast_new(AST_CASE_LITERAL);
         pat->as.literal.value = t.value;
 
         if (t_symbol(TOK_BOOL, t))
         {
-            pat->dtype = type_create(T_BOOL);
+            pat->type = type_create(T_BOOL);
         }
         else if (t_symbol(TOK_INT_LIT, t))
         {
-            pat->dtype = type_create(T_INT);
+            pat->type = type_create(T_INT);
         }
         else if (t_symbol(TOK_DOUBLE_LIT, t))
         {
-            pat->dtype = type_create(T_DOUBLE);
+            pat->type = type_create(T_DOUBLE);
         }
         else
         {
-            pat->dtype = type_create(T_STRING);
+            pat->type = type_create(T_STRING);
         }
 
-        if (pat->dtype == NULL)
+        if (pat->type == NULL)
         {
             exit_error(ERR_INTERNAL, "failed to allocate memory for type");
         }
@@ -296,7 +348,7 @@ ast_t *n_vzor(){
         t = next_token();
 
         //case _
-        return ast_new(AST_PAT_WILDCARD);
+        return ast_new(AST_CASE_SINK);
     }
     else if (t_id(NULL, peek_token))
     {
@@ -346,8 +398,11 @@ ast_t *n_case(){
     //creates case node
     ast_t *c = ast_new(AST_CASE);
 
-    //TODO SYMTABLE open scope for names bound by pattern
-
+    //open block
+    if (!sym_block_in(&s))
+    {
+        exit_error(ERR_INTERNAL, "failed to allocate memory for block");
+    }
     c->as.case_node.pattern = n_vzor();
     c->as.case_node.guard = n_ifvyraz();
 
@@ -359,7 +414,11 @@ ast_t *n_case(){
 
     c->as.case_node.body = n_vyraz();
 
-    //TODO SYMTABLE close scope of case
+    //close block
+    if (!sym_block_out(&s))
+    {
+        exit_error(ERR_INTERNAL, "closing block on empty symtable");
+    }
 
     return c;
 }
@@ -378,7 +437,7 @@ void n_mcase(ast_t **list){
         ast_append(list, n_case());
         n_mcase(list);
     }
-    else if (t_symbol(TOK_EOL_OUT, peek_token))
+    else if (t_symbol(TOK_DEDENT, peek_token))
     {
         return;     // eps: DEDENT stays for n_match
     }
@@ -400,7 +459,7 @@ ast_t *n_match(ast_t *value){
         }
 
         t = next_token();
-        if (!t_symbol(TOK_EOL_IN, t))
+        if (!t_symbol(TOK_INDENT, t))
         {
             exit_error(ERR_SYNTAX, "expected indented cases");
         }
@@ -413,7 +472,7 @@ ast_t *n_match(ast_t *value){
         n_mcase(&m->as.match.cases);
 
         t = next_token();
-        if (!t_symbol(TOK_EOL_OUT, t))
+        if (!t_symbol(TOK_DEDENT, t))
         {
             exit_error(ERR_SYNTAX, "expected end of match");
         }
@@ -507,7 +566,7 @@ void n_else(ast_t *ifn){
         ifn->as.if_node.else_node = n_telo_prikaz();
     }
     else if (t_symbol(TOK_SEMICOLON, peek_token) || t_symbol(TOK_EOL, peek_token) ||
-             t_symbol(TOK_EOL_OUT, peek_token))
+             t_symbol(TOK_DEDENT, peek_token))
     {
         return;     // eps: no else branch, else_node stays NULL
     }
@@ -546,7 +605,7 @@ ast_t *n_ifprikaz(){
 
 ast_t *n_rvyraz(){
     if (t_symbol(TOK_SEMICOLON, peek_token) || t_symbol(TOK_EOL, peek_token) ||
-        t_symbol(TOK_EOL_OUT, peek_token) || t_keyword(ELSE, peek_token))
+        t_symbol(TOK_DEDENT, peek_token) || t_keyword(ELSE, peek_token))
     {
         return NULL;    // eps: return without value
     }
@@ -571,7 +630,22 @@ ast_t *n_poid(token_t id){
         ast_t *as = ast_new(AST_ASSIGN);
         as->name = id.value.s.data;
 
-        //TODO SYMTABLE check that variable exists and is var (not val / param)
+        //must be var
+        tdata *d = sym_search(&s, as->name);
+        if (d == NULL)
+        {
+            exit_error(ERR_UNDEF, "assignment to undefined variable");
+        }
+        else if (d->kind == SYM_VAL || d->kind == SYM_PARAM)
+        {
+            //val, loop variable, pattern name, parameter
+            exit_error(ERR_CONST, "assignment to immutable variable");
+        }
+        else if (d->kind != SYM_VAR)
+        {
+            //function, type alias, case class
+            exit_error(ERR_SEM, "assignment to non-variable");
+        }
 
         as->as.ass.value = n_vyraz();
 
@@ -579,11 +653,19 @@ ast_t *n_poid(token_t id){
     }
     else
     {
-        //ID is start of expression (call, member, operators, match)
+        //ID is start of expression call, member, operators, match
         ast_t *left = ast_new(AST_ID);
         left->name = id.value.s.data;
 
-        //TODO SYMTABLE check that ID is defined
+        //check vars 
+        if (!t_symbol(TOK_L_PARENTH, peek_token))
+        {
+            tdata *d = sym_search(&s, left->name);
+            if (d == NULL)
+            {
+                exit_error(ERR_UNDEF, "undefined variable");
+            }
+        }
 
         return n_zvysok(left);
     }
@@ -608,7 +690,23 @@ ast_t *n_jednoduchy(){
         //creates return node, value NULL = no value
         ast_t *ret = ast_new(AST_RETURN);
 
-        //TODO SYMTABLE mark function as having explicit return (explicit_ret)
+        //function with return must have return type in its head
+        if (cur_func == NULL)
+        {
+            exit_error(ERR_SEM, "return outside of function");
+        }
+
+        tdata *f = sym_search_global(&s, cur_func);
+        if (f == NULL)
+        {
+            exit_error(ERR_INTERNAL, "current function missing in symtable");
+        }
+        f->explicit_ret = true;
+
+        if (f->state != STATE_KNOWN)
+        {
+            exit_error(ERR_SEM, "return in function without explicit return type");
+        }
 
         ret->as.ass.value = n_rvyraz();
 
@@ -632,7 +730,7 @@ ast_t *n_jedenprikazu(){
 }
 
 ast_t *n_telo_then(){
-    if (t_symbol(TOK_EOL_IN, peek_token))
+    if (t_symbol(TOK_INDENT, peek_token))
     {
         return n_blok();
     }
@@ -654,7 +752,7 @@ ast_t *n_jedenprikaz(){
 }
 
 ast_t *n_telo_prikaz(){
-    if (t_symbol(TOK_EOL_IN, peek_token))
+    if (t_symbol(TOK_INDENT, peek_token))
     {
         return n_blok();
     }
@@ -678,7 +776,7 @@ void n_by(ast_t *loop){
         loop->as.for_loop.step = n_vyraz();
     }
     else if (t_keyword(IF, peek_token) || t_keyword(DO, peek_token) ||
-             t_symbol(TOK_EOL, peek_token) || t_symbol(TOK_EOL_OUT, peek_token))
+             t_symbol(TOK_EOL, peek_token) || t_symbol(TOK_DEDENT, peek_token))
     {
         return;     // eps: step stays NULL = default 1
     }
@@ -755,7 +853,7 @@ void n_mguard(ast_t **list){
         ast_append(list, n_vyraz());
         n_mguard(list);
     }
-    else if (t_symbol(TOK_EOL_OUT, peek_token))
+    else if (t_symbol(TOK_DEDENT, peek_token))
     {
         return;     // eps: DEDENT stays for n_forheader
     }
@@ -788,16 +886,32 @@ void n_generator(ast_t *loop){
     //fills to, inclusive and step
     n_range(loop);
 
-    //TODO SYMTABLE insert loop variable into loop scope (immutable, like val)
+    //insert loop variable into for block, after range from, to, step cant see
+    if (sym_search_block(&s, loop->name) != NULL)
+    {
+        exit_error(ERR_REDEF, "redefinition of loop variable");
+    }
+    
+    tdata d = {0};
+    d.kind = SYM_VAL;
+    d.state = STATE_KNOWN;
+
+    type_t int_type = { T_INT, NULL, NULL };
+    d.type = &int_type;
+
+    if (!sym_insert(&s, loop->name, d))
+    {
+        exit_error(ERR_INTERNAL, "failed to insert loop variable into symtable");
+    }
 }
 
 void n_forheader(ast_t *loop){
     token_t t;
 
-    if (t_symbol(TOK_EOL_IN, peek_token))
+    if (t_symbol(TOK_INDENT, peek_token))
     {
         t = next_token();
-        if (!t_symbol(TOK_EOL_IN, t))
+        if (!t_symbol(TOK_INDENT, t))
         {
             exit_error(ERR_SYNTAX, "expected indented for header");
         }
@@ -809,7 +923,7 @@ void n_forheader(ast_t *loop){
         n_mguard(&loop->as.for_loop.guards);
 
         t = next_token();
-        if (!t_symbol(TOK_EOL_OUT, t))
+        if (!t_symbol(TOK_DEDENT, t))
         {
             exit_error(ERR_SYNTAX, "expected end of for header");
         }
@@ -846,7 +960,11 @@ ast_t *n_for(){
     //creates for node
     ast_t *loop = ast_new(AST_FOR);
 
-    //TODO SYMTABLE add blok 
+    // add blok 
+    if (!sym_block_in(&s))
+    {
+        exit_error(ERR_INTERNAL, "failed to allocate memory for block");
+    }
 
     //fills loop with from, to, step, guard
     n_forheader(loop);
@@ -859,7 +977,11 @@ ast_t *n_for(){
 
     loop->as.for_loop.body = n_telo_prikaz();
 
-    //TODO SYMTABLE close blok
+    //close blok
+    if (!sym_block_out(&s))
+    {
+        exit_error(ERR_INTERNAL, "closing block on empty symtable");
+    }
 
     return loop;
 }
@@ -889,7 +1011,7 @@ ast_t *n_prikaz(){
         }
 
         def->name = t.value.s.data;
-        def->dtype = n_type();
+        def->type = n_type();
 
         t = next_token();
         if (!t_symbol(TOK_ASSIGN, t))
@@ -899,7 +1021,38 @@ ast_t *n_prikaz(){
 
         def->as.ass.value = n_telo_vyraz();
 
-        //TODO SYMTABLE skontrolovat redefiniciu, insert VAL / VAR
+        //rcheck edefinition in the same block
+        if (sym_search_block(&s, def->name) != NULL)
+        {
+            exit_error(ERR_REDEF, "redefinition of variable");
+        }
+
+        tdata d = {0};
+        if (def->kind == AST_VAL)
+        {
+            d.kind = SYM_VAL;
+        }
+        else
+        {
+            d.kind = SYM_VAR;
+        }
+        d.state = STATE_KNOWN;
+
+        type_t unknown_type = { T_UNKNOWN, NULL, NULL };
+        if (def->type == NULL)
+        {
+            //no type given
+            d.type = &unknown_type;
+        }
+        else
+        {
+            d.type = def->type;
+        }
+
+        if (!sym_insert(&s, def->name, d))
+        {
+            exit_error(ERR_INTERNAL, "failed to insert variable into symtable");
+        }
 
         return def;
     }
@@ -945,7 +1098,7 @@ void n_mprikaz(ast_t **list){
         n_mprikaz(list);
 
     }
-    else if (t_symbol(TOK_EOL, peek_token) || t_symbol(TOK_EOL_OUT, peek_token))
+    else if (t_symbol(TOK_EOL, peek_token) || t_symbol(TOK_DEDENT, peek_token))
     {
         return;
     }
@@ -969,7 +1122,7 @@ void n_mriadok(ast_t **list){
         n_mriadok(list);
 
     }
-    else if (t_symbol(TOK_EOL_OUT, peek_token))
+    else if (t_symbol(TOK_DEDENT, peek_token))
     {
         return;
     }
@@ -989,7 +1142,7 @@ ast_t *n_blok(){
     token_t t;
 
     t = next_token();
-    if (!t_symbol(TOK_EOL_IN, t))
+    if (!t_symbol(TOK_INDENT, t))
     {
         exit_error(ERR_SYNTAX, "expected indented block");
     }
@@ -997,25 +1150,34 @@ ast_t *n_blok(){
     //creates statements list
     ast_t *blok = ast_new(AST_BLOCK);
 
-    //TODO SYMTABLE open block
+    //symtable new block
+    if (!sym_block_in(&s))
+    {
+        exit_error(ERR_INTERNAL, "failed to allocate memory for block");
+    }
 
     //all commands in block
     n_riadok(&blok->as.block.stmts);
     n_mriadok(&blok->as.block.stmts);
 
     t = next_token();
-    if (!t_symbol(TOK_EOL_OUT, t))
+    if (!t_symbol(TOK_DEDENT, t))
     {
         exit_error(ERR_SYNTAX, "expected end of block");
     }
 
-    //TODO SYMTABLE close block
+    //symtable end block
+    if (!sym_block_out(&s))
+    {
+        exit_error(ERR_INTERNAL, "closing block on empty symtable");
+    }
 
+    
     return blok;
 }
 
 ast_t *n_telo_vyraz(){
-    if (t_symbol(TOK_EOL_IN, peek_token))
+    if (t_symbol(TOK_INDENT, peek_token))
     {
         return n_blok();
     }else
@@ -1099,7 +1261,7 @@ ast_t *n_param(){
         exit_error(ERR_SYNTAX, "expected ':' after parameter name");
     }
 
-    p->dtype = n_union();
+    p->type = n_union();
     return p;
 }
 
@@ -1160,7 +1322,13 @@ type_t *n_datatypes(){
     }
     else if (t_id(NULL, t))
     {
-        //TODO SYMTABLE check that ID is a defined type alias or case class
+        //user type must be defined before use (type alias or case class)
+        tdata *d = sym_search_global(&s, t.value.s.data);
+        if (d == NULL || (d->kind != SYM_TYPE_ALIAS && d->kind != SYM_CLASS))
+        {
+            exit_error(ERR_UNDEF, "undefined type");
+        }
+
         type = type_create(T_CLASS);
         if (type != NULL)
         {
@@ -1215,12 +1383,15 @@ type_t *n_union(){
     }
 
     type_t *u = type_create(T_UNION);
+
     if (u == NULL)
     {
         exit_error(ERR_INTERNAL, "failed to allocate memory for type");
     }
+
     union_add(u, first);
     n_nunion(u);
+    
     return u;
 }
 
@@ -1261,7 +1432,6 @@ void n_deffunkcie(ast_t *funk){
     if (t_id(NULL, t))
     {
         funk->name = t.value.s.data;
-        //TODO symtable insert
     }
     else
     {
@@ -1282,7 +1452,7 @@ void n_deffunkcie(ast_t *funk){
         exit_error(ERR_SYNTAX, "unexpected symbol");
     }
 
-    funk->dtype = n_type();
+    funk->type = n_type();
 
     t = next_token();
     if (!t_symbol(TOK_ASSIGN,t))
@@ -1290,8 +1460,85 @@ void n_deffunkcie(ast_t *funk){
         exit_error(ERR_SYNTAX, "unexpected symbol");
     }
 
+    //insert to symtable
+    if (sym_search_global(&s, funk->name) == NULL)
+    {
+        tdata d = {0};
+        d.kind = SYM_FUNC;
+
+        type_t unknown_type = { T_UNKNOWN, NULL, NULL };
+        if (funk->type == NULL)
+        {
+            //no return type
+            d.type = &unknown_type;
+            d.state = STATE_DEFINED;
+        }
+        else
+        {
+            //known return type
+            d.type = funk->type;
+            d.state = STATE_KNOWN;
+        }
+
+        for (ast_t *p = funk->as.func.params; p != NULL; p = p->next)
+        {
+            if (!sym_add_param(&d, p->name, p->type))
+            {
+                exit_error(ERR_INTERNAL, "failed to allocate memory for parameter");
+            }
+        }
+
+        if (!sym_insert_global(&s, funk->name, d))
+        {
+            exit_error(ERR_INTERNAL, "failed to insert function into symtable");
+        }
+    }else{
+        exit_error(ERR_REDEF, "redefinition of function");
+    }
+
+    //TODO SYMTABLE only one @main in program
+    if (funk->as.func.is_main)
+    {
+        if (has_main)
+        {
+            exit_error(ERR_REDEF, "redefinition of @main");
+        }
+        has_main = true;
+    }
+
+    //new block for parameters, body sees them as local names
+    if (!sym_block_in(&s))
+    {
+        exit_error(ERR_INTERNAL, "failed to allocate memory for block");
+    }
+
+    for (ast_t *p = funk->as.func.params; p != NULL; p = p->next)
+    {
+        //duplicate parameter names
+        if (sym_search_block(&s, p->name) != NULL)
+        {
+            exit_error(ERR_REDEF, "duplicate parameter name");
+        }
+
+        tdata pd = {0};
+        pd.kind = SYM_PARAM;
+        pd.state = STATE_KNOWN;
+        pd.type = p->type;
+
+        if (!sym_insert(&s, p->name, pd))
+        {
+            exit_error(ERR_INTERNAL, "failed to insert parameter into symtable");
+        }
+    }
+
+    //TODO SYMTABLE return in body needs to know its function
+    cur_func = funk->name;
+
     funk->as.func.body = n_telo_vyraz();
 
+    cur_func = NULL;
+
+    sym_block_out(&s);
 }
 
 ast_t *n_def(){
@@ -1308,7 +1555,7 @@ ast_t *n_def(){
 
         return funk;
     }else if (t_keyword(TYPE, peek_token)){
-        // <def> -> type ID = <union>
+
         t = next_token();
         if (!t_keyword(TYPE, t))
         {
@@ -1321,7 +1568,7 @@ ast_t *n_def(){
             exit_error(ERR_SYNTAX, "expected type name");
         }
 
-        //creates type alias node, aliased type in dtype
+        //creates type alias node, aliased type in type
         ast_t *alias = ast_new(AST_TYPE_DEF);
         alias->name = t.value.s.data;
 
@@ -1331,13 +1578,29 @@ ast_t *n_def(){
             exit_error(ERR_SYNTAX, "expected '='");
         }
 
-        alias->dtype = n_union();
+        alias->type = n_union();
 
-        //TODO SYMTABLE check redefinition, insert as SYM_TYPE_ALIAS
+        //symtable insert
+        if (sym_search_global(&s, alias->name) == NULL)
+        {
+            tdata d = {0}; //otherwise garbage
+            d.kind = SYM_TYPE_ALIAS;
+            d.state = STATE_KNOWN;
+            d.type = alias->type;
+
+            if (!sym_insert_global(&s, alias->name, d))
+            {
+                exit_error(ERR_INTERNAL, "failed to insert type alias into symtable");
+            }
+        }else{
+            exit_error(ERR_REDEF, "redefinition of alias variable");
+        }
+        
 
         return alias;
-    }else if (t_keyword(CASE, peek_token)){
-        // <def> -> case class ID ( <params> )
+    }
+    else if (t_keyword(CASE, peek_token))
+    {
         t = next_token();
         if (!t_keyword(CASE, t))
         {
@@ -1374,7 +1637,31 @@ ast_t *n_def(){
             exit_error(ERR_SYNTAX, "expected ')'");
         }
 
-        //TODO SYMTABLE check redefinition, insert as SYM_CLASS with attributes (sym_add_param)
+        //symtable insert case
+        if (sym_search_global(&s, cls->name) == NULL)
+        {
+            tdata d = {0};
+            d.kind = SYM_CLASS;
+            d.state = STATE_KNOWN;
+            
+            type_t cls_type = { T_CLASS, cls->name, NULL };
+            d.type = &cls_type;
+
+            for (ast_t *p = cls->as.class_def.params; p != NULL; p = p->next)
+            {
+                if (!sym_add_param(&d, p->name, p->type))
+                {
+                    exit_error(ERR_INTERNAL, "failed to allocate memory for parameter");
+                }
+            }
+            if (!sym_insert_global(&s, cls->name, d))
+            {
+                exit_error(ERR_INTERNAL, "failed to insert case class into symtable");
+            }
+            
+        }else{
+            exit_error(ERR_REDEF, "redefinition of case class variable");
+        }
 
         return cls;
     }else{
@@ -1421,12 +1708,7 @@ void n_prol(){
     }
 
     t = next_token();
-    if (!t_symbol(TOK_DOT, t)){
-        exit_error(ERR_SYNTAX, "incorrect prolog");
-    }
-
-    t = next_token();
-    if (!t_symbol(TOK_STAR, t)){
+    if (!t_symbol(TOK_DOT_STAR, t)){
         exit_error(ERR_SYNTAX, "incorrect prolog");
     }
 }
@@ -1447,10 +1729,29 @@ void n_prog(ast_t *root){
 }
 
 int main(){
+    //initialization of memory structures
     sym_init(&s);
     ast_init(&prog);
     
+    //parser
     n_prog(&prog);
 
+    //check if all UNKNOWN encountered variables funk, typr, class have been defined
+    // if (!sym_check_global())
+    // {
+    //     exit_error(ERR_UNDEF, "undefined variable");
+    // }
+    
+    //types are defined before use, so no STATE_UNKNOWN entries can be left
+    if (has_main == false)
+    {
+        exit_error(ERR_UNDEF, "missing @main function");
+    }
+
+    //TODO semantic analysis 
+
+    //TODO code gen
+
+    program_end();
     return 0;
 }

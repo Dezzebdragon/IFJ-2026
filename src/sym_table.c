@@ -16,16 +16,20 @@ bool sym_insert(tstack *s, char *k, tdata d){
     }
 }
 
-void sym_block_in(tstack *s){
-    stack_push(s);
+bool sym_block_in(tstack *s){
+    return stack_push(s);
 }
 
-void sym_block_out(tstack *s){
-    stack_pop(s);
+bool sym_block_out(tstack *s){
+    return stack_pop(s);
 }
 
 int sym_block_depth(tstack *s){
     return stack_depth(s);
+}
+
+tdata* sym_search_block(tstack *s, char *k){
+    return stack_search_block(s, k);
 }
 
 tdata* sym_search(tstack *s, char *k){
@@ -72,4 +76,8 @@ bool sym_add_param(tdata *d, char *par_name, type_t *par_type){
 
 tdata* sym_search_global(tstack *s, char *k){
     return stack_search_global(s, k);
+}
+
+bool sym_insert_global(tstack *s, char *k, tdata d){
+    return stack_insert_global(s, k, d);
 }

@@ -5,10 +5,11 @@ STRING "//x"
 STRING "/*x*/"
 STRING "it's"
 STRING "a+b=c"
-EOL_SAME
+EOL
 STRING "a\nb"
 STRING "\t"
 STRING "\\"
 STRING "\""
 STRING "x\r"
+EOL
 EOF

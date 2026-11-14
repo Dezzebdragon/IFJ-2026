@@ -1,3 +1,6 @@
+#ifndef SYM_TYPE_H
+#define SYM_TYPE_H
+
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
@@ -45,3 +48,4 @@ type_t *type_create(type_kind_t kind);
  *         or memory allocation failed.
  */
 type_t *type_copy(type_t *t);
+#endif

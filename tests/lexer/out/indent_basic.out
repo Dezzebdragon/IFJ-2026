@@ -8,17 +8,21 @@ KEYWORD Int
 :
 KEYWORD Int
 =
-EOL_IN
+EOL
+INDENT
 KEYWORD val
 ID x
 =
 ID n
-EOL_SAME
+EOL
 ID x
-EOL_OUT
+EOL
+DEDENT
 KEYWORD def
 ID g
-()
+(
+)
 =
 INT 1
+EOL
 EOF
