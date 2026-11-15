@@ -8,6 +8,7 @@
 
 #include "lexer.h"
 #include "stack_precedence.h"
+#include "ast.h"
 
 #define NUM_SYMBOLS  16
 
@@ -19,21 +20,26 @@ void precedence_init(stack *s);
 
 /**
  * @brief Initializes an empty derivation stack.
- * @param der_tree Derivation stack to initialize.
+ * @param s_postfix Derivation stack to initialize.
  */
-void der_tree_init(stack *der_tree);
+void s_postfix_init(stack *s_postfix);
 
 /**
  * @brief Processes one token of an expression using precedence analysis.
  *
  * Performs all reductions the token triggers, then shifts it onto the stack.
- * Each reduction appends to der_tree, building the expression in postfix order.
+ * Each reduction appends to s_postfix, building the expression in postfix order.
  * A token mapped to '$' (EOL/EOF) finishes the expression.
  *
  * @param s Precedence stack.
- * @param der_tree Derivation stack (output).
+ * @param s_postfix Derivation stack (output).
  * @param token Next token from the parser.
  */
-void precedence_push(stack *s,stack *der_tree, token_t token);
+void precedence_push(stack *s,stack *s_postfix, token_t token);
+
+ast_t *expr_to_sem_tree(stack *s_postfix);
+
+
+ast_t *end_of_exp();
 
 #endif

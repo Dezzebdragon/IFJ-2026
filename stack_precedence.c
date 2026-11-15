@@ -21,13 +21,14 @@ void stack_dispose(stack *s){
     }
 }
 
-void stack_push(stack *s, Symbols d){
+void stack_push(stack *s, Symbols symbol, token_t token){
     stack_el *new_el = malloc(sizeof(stack_el));
     if(new_el == NULL){
         // error message
         return;
     }
-    new_el->data = d;
+    new_el->symbol = symbol;
+    new_el->token = token;
     new_el->next = s->top;
     s->top = new_el;
 }
@@ -40,19 +41,29 @@ void stack_pop(stack *s){
     }
 }
 
-Symbols stack_top(stack *s){
+Symbols stack_top_symbol(stack *s){
     if(!stack_is_empty(s)){
-        return s->top->data;
+        return s->top->symbol;
     }
     // TO DO: handle errors
     return id_error;
 }
 
+token_t stack_top_token(stack *s){
+    if(!stack_is_empty(s)){
+        return s->top->token;
+    }
+    // TO DO: handle errors
+    token_t error_token;
+    error_token.name = TOK_ERROR;
+    return error_token;
+}
+
 Symbols first_term(stack *s){
         stack_el *tmp = s->top;
         while(tmp != NULL){
-            if(tmp->data <= id_dollar){
-                return tmp->data;
+            if(tmp->symbol <= id_dollar){
+                return tmp->symbol;
             }
             tmp = tmp->next;
         }

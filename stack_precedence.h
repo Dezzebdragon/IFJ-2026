@@ -1,9 +1,11 @@
 #ifndef PRECEDENCE_STACK_H
 #define PRECEDENCE_STACK_H
 
+#include "lexer.h"
+#include "ast.h"
 // stack 
 typedef enum {
-    id_positive = 0,
+    id_not = 0,
     id_negative,
     id_multipy,
     id_divide,
@@ -31,7 +33,8 @@ typedef enum {
 
 typedef struct Stack_el
 {
-    Symbols data;
+    Symbols symbol;
+    token_t token;
     struct Stack_el *next;
 } stack_el;
 
@@ -45,11 +48,13 @@ void stack_init(stack *s);
 
 void stack_dispose(stack *s);
 
-void stack_push(stack *s, Symbols d);
+void stack_push(stack *s, Symbols symbol, token_t token);
 
 void stack_pop(stack *s);
 
-Symbols stack_top(stack *s);
+Symbols stack_top_symbol(stack *s);
+
+token_t stack_top_token(stack *s);
 
 bool stack_is_empty(stack *s);
 
