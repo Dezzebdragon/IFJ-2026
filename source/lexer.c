@@ -96,9 +96,12 @@ token_t get_token(void)
     static unsigned line = 1;
     static unsigned column = 0;
     static unsigned block = 0;
-    static unsigned last_block = 0; // last block indentation level for TOK_DEDENT
+    static unsigned *indent_stack = NULL; // widths of currently open blocks
+    static size_t indent_depth = 0;     // number of open blocks
+    static size_t indent_cap = 0;   // allocated entries
     static bool line_start = true;
     static bool tab_in_indent = false;
+    static bool indent_counted = false;
     static unsigned paren_depth = 0; // nesting level of parentheses, newline inside is whitespace
     state_t state = STATE_DEFAULT;
     unsigned comment_depth = 0;
@@ -123,17 +126,30 @@ token_t get_token(void)
                         token.value.i = 1;
                         return token;
                     }
-                    if(block != last_block) {
-                        ungetc(c, stdin);
-                        column--;
-                        if(block > last_block) {
-                            last_block++;
-                            fill_token(&token, TOK_INDENT, line, column, block);
-                        } else {
-                            last_block--;
-                            fill_token(&token, TOK_DEDENT, line, column, block);
-                        }return token;
+                    unsigned top = indent_depth > 0 ? indent_stack[indent_depth - 1] : 0;
+            if(block != top) {
+                ungetc(c, stdin);
+                column--;
+                if(block > top) {
+                    if(indent_depth == indent_cap) {
+                        size_t new_cap = indent_cap == 0 ? 8 : indent_cap * 2;
+                        unsigned *tmp = realloc(indent_stack, new_cap * sizeof *tmp);
+                        if(tmp == NULL) {
+                            fprintf(stderr, "Error: Memory allocation failed in indent stack\n");
+                            exit(EXIT_FAILURE); // TODO: handle exit codes
+                        }
+                        indent_stack = tmp;
+                        indent_cap = new_cap;
                     }
+                    indent_stack[indent_depth++] = block; // open one block of any width
+                    fill_token(&token, TOK_INDENT, line, column, block);
+                } else {
+                    indent_depth--; // close one block
+                    fill_token(&token, TOK_DEDENT, line, column, block);
+                }
+                return token;
+            }
+
                     line_start = false;
                 }
                 if(c == '@') {
@@ -173,15 +189,19 @@ token_t get_token(void)
                             fill_token(&token, TOK_EOL, line, column, block);
                             return token;
                         }
-                        if(last_block > 0) {
-                            last_block--;
+                        if(indent_depth > 0) {
+                            indent_depth--;
                             fill_token(&token, TOK_DEDENT, line, column, block);
                             return token;
                         }
+                        free(indent_stack);
+                        indent_stack = NULL;
+                        indent_cap = 0;
+
                         fill_token(&token, TOK_EOF, line, column, block);
                         return token;
                     case ' ':
-                        if(line_start) {
+                        if(line_start && !indent_counted) {
                             block++;
                         }
                         break;
@@ -198,6 +218,7 @@ token_t get_token(void)
                             break;
                         }
                         block = 0;
+                        indent_counted = false;
                         tab_in_indent = false;
                         if(line_start) {
                             break; // ignore empty lines
@@ -266,6 +287,7 @@ token_t get_token(void)
                         state = STATE_PLUS;
                         break;
                     case '/':
+                        if(line_start) indent_counted = true;
                         state = STATE_DIVIDE;
                         break;
                 }
