@@ -25,9 +25,9 @@ $(TARGET): $(OBJS)
 src/%.o: src/%.c src/*.h
 	$(CC) $(CFLAGS) -c $< -o $@
 
-#black-box lexer test driver (links only the lexer module)
-$(LEXER_DRIVER): tests/lexer/lexer_driver.c src/lexer.o src/lexer.h
-	$(CC) $(CFLAGS) -Isrc tests/lexer/lexer_driver.c src/lexer.o -o $@
+#black-box lexer test driver (links only the lexer module and its indentation stack)
+$(LEXER_DRIVER): tests/lexer/lexer_driver.c src/lexer.o src/ind_stack.o src/lexer.h src/ind_stack.h
+	$(CC) $(CFLAGS) -Isrc tests/lexer/lexer_driver.c src/lexer.o src/ind_stack.o -o $@
 
 #black-box parser test driver (parser.c without its main + all other modules)
 tests/parser/parser.o: src/parser.c src/*.h

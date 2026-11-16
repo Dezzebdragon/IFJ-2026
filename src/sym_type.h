@@ -48,4 +48,13 @@ type_t *type_create(type_kind_t kind);
  *         or memory allocation failed.
  */
 type_t *type_copy(type_t *t);
+
+/**
+ * @brief adds a member type to the end of a union type.
+ * @param u union type.
+ * @param member Type to append.
+ * @return true on success, false if u or member is NULL or allocation failed.
+ */
+bool type_append(type_t *u, type_t *t);
+
 #endif

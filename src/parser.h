@@ -6,16 +6,9 @@ Author: Daniel Christopher Vuckan (xvuckad00)
 #ifndef PARSER_H
 #define PARSER_H
 
-#include "list.h"
 #include "ast.h"
 #include <stdio.h>
 #include <stdbool.h>
-
-typedef enum eol_rule_t {
-    EOL_FORBIDDEN,
-    EOL_OPTIONAL,
-    EOL_REQUIRED
-} eol_rule_t;
 
 //exit codes defined in specification (section 6)
 typedef enum {
@@ -34,7 +27,6 @@ typedef enum {
 // ------------------------------------------------------------------
 // helper functions
 // ------------------------------------------------------------------
-
 /**
  * @brief deallocates all data structures (symtable, AST) before exit
  */
@@ -48,16 +40,12 @@ void program_end();
 void exit_error(err_code_t err, char *msg);
 
 /**
- * @brief prints token (name, value, position) on stderr, used for debugging
- * @param t token to be printed
- */
-void printT(token_t t);
-
-/**
  * @brief provides next token to parser, loads following token into peek_token
  * @return token that was in peek_token before the call
  */
 token_t next_token();
+
+//TERMINALS
 
 /**
  * @brief checks if token is given keyword
@@ -83,9 +71,49 @@ bool t_id(char *id, token_t t);
  */
 bool t_symbol(tok_name_t n, token_t t);
 
-// ------------------------------------------------------------------
-// program and definitions
-// ------------------------------------------------------------------
+/**
+ * @brief checks if token is unary operator: - !
+ * @param t checked token
+ * @return true if token is unary operator
+ */
+bool t_unar(token_t t);
+
+/**
+ * @brief checks if token is literal: BOOL INT DOUBLE STRING
+ * @param t checked token
+ * @return true if token is literal
+ */
+bool t_literal(token_t t);
+
+/**
+ * @brief checks if token is in FIRST(<vyrazNeIDIf>): ( BOOL INT DOUBLE STRING - !
+ * @param t checked token
+ * @return true if token can start expression that does not begin with ID / if
+ */
+bool t_vyraz_no_id_if(token_t t);
+
+/**
+ * @brief checks if token is in FIRST(<vyraz>): ID if ( BOOL INT DOUBLE STRING - !
+ * @param t checked token
+ * @return true if token can start expression
+ */
+bool t_vyraz(token_t t);
+
+/**
+ * @brief checks if token is in FIRST(<prikaz>): FIRST(<vyraz>) val var return while for
+ * @param t checked token
+ * @return true if token can start statement
+ */
+bool t_prikaz(token_t t);
+
+/**
+ * @brief checks if token is binary operator: * / + - < <= > >= == != && ||
+ * @param t checked token
+ * @return true if token is binary operator
+ */
+bool t_operator(token_t t);
+
+//NONTERMINALS
 
 /**
  * @brief <program> -> <prolog> <Mdef> EOF
@@ -95,12 +123,12 @@ bool t_symbol(tok_name_t n, token_t t);
 void n_prog(ast_t *root);
 
 /**
- * @brief <prolog> -> import ID . *
+ * @brief <prolog> -> import ID . * EOL
  */
 void n_prol();
 
 /**
- * @brief <Mdef> -> EOL <def> <Mdef>
+ * @brief <Mdef> -> <def> <Mdef>
  *        <Mdef> -> e
  * appends each definition to list of definitions in root node
  * @param root program node
@@ -109,25 +137,25 @@ void n_mdef(ast_t *root);
 
 /**
  * @brief <def> -> <main> <deffunkcie>
- *        <def> -> type ID = <union>
- *        <def> -> case class ID ( <params> )
+ *        <def> -> type ID = <union> EOL
+ *        <def> -> case class ID ( <params> ) EOL
  * creates a function, type alias or case class node
  * @return created definition node
  */
 ast_t *n_def();
 
 /**
- * @brief <main> -> @main <mainNL>
+ * @brief <main> -> @main <NL>
  *        <main> -> e
  * @return true if function is marked @main
  */
 bool n_main();
 
 /**
- * @brief <mainNL> -> EOL
- *        <mainNL> -> e
+ * @brief <NL> -> EOL
+ *        <NL> -> e
  */
-void n_mainnl();
+void n_nl();
 
 /**
  * @brief <deffunkcie> -> def ID ( <params> ) <type> = <telo/vyraz>
@@ -135,10 +163,6 @@ void n_mainnl();
  * @param funk function node created by n_def
  */
 void n_deffunkcie(ast_t *funk);
-
-// ------------------------------------------------------------------
-// types
-// ------------------------------------------------------------------
 
 /**
  * @brief <union> -> <datatypes> <Nunion>
@@ -149,7 +173,7 @@ type_t *n_union();
 /**
  * @brief <Nunion> -> | <datatypes> <Nunion>
  *        <Nunion> -> e
- * @param u union type the members are appended to
+ * @param u union type the members are appended to (NULL = only FOLLOW check)
  */
 void n_nunion(type_t *u);
 
@@ -170,10 +194,6 @@ type_t *n_datatypes();
  * @return declared type, NULL if type is not declared (inferred)
  */
 type_t *n_type();
-
-// ------------------------------------------------------------------
-// parameters
-// ------------------------------------------------------------------
 
 /**
  * @brief <params> -> <param> <Nparam>
@@ -197,40 +217,22 @@ ast_t *n_param();
  */
 void n_nparam(ast_t **param);
 
-// ------------------------------------------------------------------
-// blocks and statements
-// ------------------------------------------------------------------
-
 /**
  * @brief <telo/vyraz> -> <blok>
- *        <telo/vyraz> -> <vyraz>
+ *        <telo/vyraz> -> <hodnotaR>
  * @return block or expression node
  */
 ast_t *n_telo_vyraz();
 
 /**
- * @brief <blok> -> INDENT <riadok> <Mriadok> DEDENT
+ * @brief <blok> -> EOL INDENT <prikaz> <Mprikaz> DEDENT
  * creates a block node and fills it with statements
  * @return created block node
  */
 ast_t *n_blok();
 
 /**
- * @brief <Mriadok> -> EOL <riadok> <Mriadok>
- *        <Mriadok> -> e
- * @param list head of statements list in block node
- */
-void n_mriadok(ast_t **list);
-
-/**
- * @brief <riadok> -> <prikaz> <Mprikaz>
- * appends statements of line to list of statements in block node
- * @param list head of statements list in block node
- */
-void n_riadok(ast_t **list);
-
-/**
- * @brief <Mprikaz> -> ; <prikaz> <Mprikaz>
+ * @brief <Mprikaz> -> <prikaz> <Mprikaz>
  *        <Mprikaz> -> e
  * appends statement to list of statements in block node
  * @param list head of statements list in block node
@@ -238,61 +240,131 @@ void n_riadok(ast_t **list);
 void n_mprikaz(ast_t **list);
 
 /**
+ * @brief <koniec> -> EOL
+ *        <koniec> -> ;
+ */
+void n_koniec();
+
+/**
  * @brief <prikaz> -> val ID <type> = <telo/vyraz>
  *        <prikaz> -> var ID <type> = <telo/vyraz>
  *        <prikaz> -> while <vyraz> do <blok>
- *        <prikaz> -> <for>
- *        <prikaz> -> <jedenprikaz>
- * creates a val, var or while node and fills with data
+ *        <prikaz> -> for <forheader> do <telo/prikaz>
+ *        <prikaz> -> <ifprikaz>
+ *        <prikaz> -> ID <poIDR>
+ *        <prikaz> -> return <RvyrazR>
+ *        <prikaz> -> <vyrazNeIDIf> <koniecV>
+ * start of precedence analysis for <vyrazNeIDIf> <koniecV>
  * @return created statement node
  */
 ast_t *n_prikaz();
 
 /**
+ * @brief <poIDR> -> = <hodnotaR>
+ *        <poIDR> -> <zvysok> <koniecV>
+ * creates an assign node, or expression statement starting with ID
+ * start of precedence analysis for <zvysok>, already consumed ID is pushed as first operand
+ * @param id already consumed ID token
+ * @return assign or expression node
+ */
+ast_t *n_poidriadok(token_t id);
+
+/**
+ * @brief <RvyrazR> -> <hodnotaR>
+ *        <RvyrazR> -> <koniec>
+ * @return returned expression, NULL if return has no value
+ */
+ast_t *n_rvyrazr();
+
+/**
+ * @brief <hodnotaR> -> <ifhodnotaR>
+ *        <hodnotaR> -> ID <zvysok> <koniecV>
+ *        <hodnotaR> -> <vyrazNeIDIf> <koniecV>
+ * value terminated by end of line / ';' (or match block)
+ * start of precedence analysis for ID <zvysok> and <vyrazNeIDIf>
+ * @return expression node
+ */
+ast_t *n_valriadok();
+
+/**
+ * @brief <koniecV> -> match EOL INDENT <case> <Mcase> DEDENT
+ *        <koniecV> -> <koniec>
+ * @param value already parsed expression before match
+ * @return match node, or value when there is no match
+ */
+ast_t *n_koniec_vyrazu(ast_t *value);
+
+/**
  * @brief <telo/prikaz> -> <blok>
- *        <telo/prikaz> -> <jedenprikaz>
+ *        <telo/prikaz> -> <prikaz>
  * @return block or statement node
  */
 ast_t *n_telo_prikaz();
 
 /**
- * @brief <jedenprikaz> -> <ifprikaz>
- *        <jedenprikaz> -> <jednoduchy>
- * @return statement node
+ * @brief <ifprikaz> -> if <vyraz> then <ifzvysok>
+ * creates an if node, else is optional
+ * @return created if node
  */
-ast_t *n_jedenprikaz();
+ast_t *n_ifprikaz();
 
 /**
- * @brief <telo/then> -> <blok>
- *        <telo/then> -> <jedenprikazU>
- * @return block or statement node
+ * @brief <ifzvysok> -> <blok> <elseB>
+ *        <ifzvysok> -> <jednoduchy> <elseR>
+ * fills then and else branch of if node
+ * @param ifz if node
  */
-ast_t *n_telo_then();
+void n_ifzvysok(ast_t *ifz);
 
 /**
- * @brief <jedenprikazU> -> <ifuplny>
- *        <jedenprikazU> -> <jednoduchy>
- * @return statement node
+ * @brief <elseB> -> else <telo/prikaz>
+ *        <elseB> -> e
+ * @param ifb if node
  */
-ast_t *n_jedenprikazu();
+void n_elseblock(ast_t *ifb);
+
+/**
+ * @brief <elseR> -> else <telo/prikaz>
+ *        <elseR> -> ;
+ *        <elseR> -> EOL <elseEOL>
+ * @param ifr if node
+ */
+void n_elseriadok(ast_t *ifr);
+
+/**
+ * @brief <elseEOL> -> else <telo/prikaz>
+ *        <elseEOL> -> e
+ * @param ife if node
+ */
+void n_elseeol(ast_t *ife);
 
 /**
  * @brief <jednoduchy> -> ID <poID>
  *        <jednoduchy> -> return <Rvyraz>
  *        <jednoduchy> -> <vyrazNeIDIf>
- * creates a return node and fills with returned value
+ *        <jednoduchy> -> if <vyraz> then <jednoduchy> <elseJ>
+ * start of precedence analysis for <vyrazNeIDIf>
  * @return statement or expression node
  */
 ast_t *n_jednoduchy();
 
 /**
+ * @brief <elseJ> -> else <jednoduchy>
+ *        <elseJ> -> e
+ * dangling else: rule 69 has priority, else belongs to the nearest if
+ * @param ifj if node
+ */
+void n_elsejednoduchy(ast_t *ifj);
+
+/**
  * @brief <poID> -> = <vyraz>
  *        <poID> -> <zvysok>
- * creates an assign node, or an ID node passed on as start of expression
+ * creates an assign node, or expression starting with ID
+ * start of precedence analysis for <zvysok>, already consumed ID is pushed as first operand
  * @param id already consumed ID token
  * @return assign or expression node
  */
-ast_t *n_poid(token_t id);
+ast_t *n_afterid(token_t id);
 
 /**
  * @brief <Rvyraz> -> <vyraz>
@@ -301,60 +373,37 @@ ast_t *n_poid(token_t id);
  */
 ast_t *n_rvyraz();
 
-// ------------------------------------------------------------------
-// if
-// ------------------------------------------------------------------
-
 /**
- * @brief <ifprikaz> -> if <vyraz> then <telo/then> <else>
- * creates an if node with optional else branch
- * @return created if node
- */
-ast_t *n_ifprikaz();
-
-/**
- * @brief <else> -> else <telo/prikaz>
- *        <else> -> e
- * fills else branch of if node
- * @param ifn if node
- */
-void n_else(ast_t *ifn);
-
-/**
- * @brief <ifuplny> -> if <vyraz> then <telo/then> else <telo/then>
- * creates an if node with mandatory else branch
- * @return created if node
- */
-ast_t *n_ifuplny();
-
-/**
- * @brief <ifhodnota> -> if <vyraz> then <telo/vyraz> else <telo/vyraz>
+ * @brief <ifhodnotaR> -> if <vyraz> then <thenV> <NL> else <telo/vyraz>
  * creates an if node used as value (is_expr)
  * @return created if node
  */
-ast_t *n_ifhodnota();
-
-// ------------------------------------------------------------------
-// for
-// ------------------------------------------------------------------
+ast_t *n_if_valriadok();
 
 /**
- * @brief <for> -> for <forheader> do <telo/prikaz>
- * creates a for node and fills with header and body
- * @return created for node
+ * @brief <thenV> -> <blok>
+ *        <thenV> -> <vyraz>
+ * @return block or expression node
  */
-ast_t *n_for();
+ast_t *n_thenvyraz();
+
+/**
+ * @brief <ifhodnota> -> if <vyraz> then <vyraz> else <vyraz>
+ * if used as value inside expression
+ * push token to precedence analysis (if, then, else), branches are nested expressions
+ */
+void n_ifhodnota();
 
 /**
  * @brief <forheader> -> <generator> <guard>
- *        <forheader> -> INDENT <generator> <Mguard> DEDENT EOL
+ *        <forheader> -> EOL INDENT <generator> EOL <Mguard> DEDENT
  * fills for node with generator and guards
  * @param loop for node
  */
 void n_forheader(ast_t *loop);
 
 /**
- * @brief <Mguard> -> EOL if <vyraz> <Mguard>
+ * @brief <Mguard> -> if <vyraz> EOL <Mguard>
  *        <Mguard> -> e
  * appends guard expression to list of guards in for node
  * @param list head of guards list in for node
@@ -391,21 +440,8 @@ void n_range(ast_t *loop);
  */
 void n_by(ast_t *loop);
 
-// ------------------------------------------------------------------
-// match
-// ------------------------------------------------------------------
-
 /**
- * @brief <match> -> match INDENT <case> <Mcase> DEDENT
- *        <match> -> e
- * creates a match node and fills with matched value and cases
- * @param value already parsed expression before match
- * @return match node, or value when there is no match
- */
-ast_t *n_match(ast_t *value);
-
-/**
- * @brief <Mcase> -> EOL <case> <Mcase>
+ * @brief <Mcase> -> <case> <Mcase>
  *        <Mcase> -> e
  * appends case node to list of cases in match node
  * @param list head of cases list in match node
@@ -413,7 +449,7 @@ ast_t *n_match(ast_t *value);
 void n_mcase(ast_t **list);
 
 /**
- * @brief <case> -> case <vzor> <ifvyraz> => <vyraz>
+ * @brief <case> -> case <vzor> <ifvyraz> => <telo/vyraz>
  * creates a case node and fills with pattern, guard and body
  * @return created case node
  */
@@ -422,6 +458,7 @@ ast_t *n_case();
 /**
  * @brief <ifvyraz> -> if <orvyraz>
  *        <ifvyraz> -> e
+ * guard expression is analysed by precedence in n_orvyraz
  * @return guard expression, NULL if case has no guard
  */
 ast_t *n_ifvyraz();
@@ -430,7 +467,8 @@ ast_t *n_ifvyraz();
  * @brief <vzor> -> <literal>
  *        <vzor> -> _
  *        <vzor> -> ID <Nvzor>
- * creates a literal or wildcard pattern node
+ *        <vzor> -> - <cislo>
+ * creates a pattern node
  * @return pattern node
  */
 ast_t *n_vzor();
@@ -460,134 +498,127 @@ void n_vargs(ast_t **list);
  */
 void n_nvargs(ast_t **list);
 
-// ------------------------------------------------------------------
-// expressions (precedence module)
-// ------------------------------------------------------------------
+/**
+ * @brief <cislo> -> INT
+ *        <cislo> -> DOUBLE
+ * @return literal pattern node (sign is applied by n_vzor)
+ */
+ast_t *n_cislo();
 
 /**
  * @brief <vyraz> -> <ifhodnota>
  *        <vyraz> -> ID <zvysok>
  *        <vyraz> -> <vyrazNeIDIf>
- * @return expression node
+ * start of precedence analysis when outermost (only $ on precedence stack),
+ * otherwise push token to precedence analysis (nested expression)
+ * @return root of expression tree when outermost, NULL when nested
  */
 ast_t *n_vyraz();
 
 /**
  * @brief <vyrazNeIDIf> -> ( <zatvorka>
  *        <vyrazNeIDIf> -> <literal> <zvysok>
- *        <vyrazNeIDIf> -> <unar> <unarny> <Norvyraz> <match>
- * @return expression node
+ *        <vyrazNeIDIf> -> <unar> <unarny> <Norvyraz>
+ * push token to precedence analysis
  */
-ast_t *n_vyraz_ne_id_if();
+void n_simple_vyraz();
 
 /**
  * @brief <zatvorka> -> ) <zvysok>
  *        <zatvorka> -> <vyraz> ) <zvysok>
- * @return expression node
+ * push token to precedence analysis ('(' is pushed by caller)
  */
-ast_t *n_zatvorka();
+void n_zatvorka();
 
 /**
- * @brief <zvysok> -> <metoda> <Norvyraz> <match>
- * @param left already parsed start of expression
- * @return expression node
+ * @brief <zvysok> -> <metoda> <Norvyraz>
+ * push token to precedence analysis (left operand is pushed by caller)
  */
-ast_t *n_zvysok(ast_t *left);
+void n_zvysok();
 
 /**
  * @brief <orvyraz> -> <unarny> <Norvyraz>
- * @return expression node
+ * start of precedence analysis (case guard)
+ * @return root of expression tree
  */
 ast_t *n_orvyraz();
 
 /**
  * @brief <Norvyraz> -> <operator> <unarny> <Norvyraz>
  *        <Norvyraz> -> e
- * @param left already parsed left operand
- * @return expression node
+ * push token to precedence analysis
  */
-ast_t *n_norvyraz(ast_t *left);
+void n_norvyraz();
 
 /**
  * @brief <unarny> -> <unar> <unarny>
  *        <unarny> -> <operand>
- * @return expression node
+ * push token to precedence analysis
  */
-ast_t *n_unarny();
+void n_unarny();
 
 /**
  * @brief <unar> -> -
  *        <unar> -> !
- * @return unary operator token name
+ * push token to precedence analysis
  */
-tok_name_t n_unar();
+void n_unar();
 
 /**
- * @brief <operator> -> *
- *        <operator> -> /
- *        <operator> -> +
- *        <operator> -> -
- *        <operator> -> <
- *        <operator> -> <=
- *        <operator> -> >
- *        <operator> -> >=
- *        <operator> -> ==
- *        <operator> -> !=
- *        <operator> -> &&
- *        <operator> -> ||
- * @return binary operator token name
+ * @brief <operator> -> *, /, +, -, <, <=, >, >=, ==, !=, &&, ||
+ * push token to precedence analysis
  */
-tok_name_t n_operator();
+void n_operator();
 
 /**
  * @brief <operand> -> <term> <metoda>
- * @return expression node
+ * push token to precedence analysis
  */
-ast_t *n_operand();
+void n_operand();
 
 /**
  * @brief <term> -> <literal>
  *        <term> -> ID
  *        <term> -> ( <Iterm> )
- * @return expression node
+ * push token to precedence analysis
  */
-ast_t *n_term();
+void n_term();
 
 /**
  * @brief <Iterm> -> <vyraz>
  *        <Iterm> -> e
- * @return expression node, NULL for ()
+ * push token to precedence analysis (nothing for unit (), ')' is pushed by n_term)
  */
-ast_t *n_iterm();
+void n_iterm();
 
 /**
  * @brief <metoda> -> . ID <metoda>
  *        <metoda> -> ( <args> ) <metoda>
  *        <metoda> -> e
- * @param left already parsed object or function
- * @return member / call node, or left when there is no member or call
+ * push token to precedence analysis (member access / call)
  */
-ast_t *n_metoda(ast_t *left);
+void n_metoda();
 
 /**
  * @brief <args> -> <vyraz> <Narg>
  *        <args> -> e
- * @param list head of args list in call node
+ * push token to precedence analysis (each argument is a nested expression)
  */
-void n_args(ast_t **list);
+void n_args();
 
 /**
- * @brief <Narg> -> , <args>
+ * @brief <Narg> -> , <vyraz> <Narg>
  *        <Narg> -> e
- * @param list head of args list in call node
+ * push token to precedence analysis (argument is required after ',')
  */
-void n_narg(ast_t **list);
+void n_narg();
 
 /**
  * @brief <literal> -> BOOL
  *        <literal> -> INT
  *        <literal> -> DOUBLE
  *        <literal> -> STRING
+ * creates literal node, used by n_vzor for literal patterns
  * @return literal node
  */
 ast_t *n_literal();

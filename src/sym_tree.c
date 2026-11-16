@@ -207,3 +207,13 @@ void sym_tree_dispose(tnode **root_ptr){
     *root_ptr = NULL;  
         }
 }
+
+bool tree_all_known(tnode *n){
+    if (n == NULL){
+        return true;
+    }
+    if (n->data.state == STATE_UNKNOWN){
+        return false;
+    }
+    return tree_all_known(n->l_ptr) && tree_all_known(n->r_ptr);
+}

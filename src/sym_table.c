@@ -81,3 +81,14 @@ tdata* sym_search_global(tstack *s, char *k){
 bool sym_insert_global(tstack *s, char *k, tdata d){
     return stack_insert_global(s, k, d);
 }
+
+bool sym_check_global(tstack *s){
+    if (s == NULL || s->topElem == NULL){
+        return true;
+    }
+    tstackelem *e = s->topElem;
+    while (e->nextElem != NULL){
+        e = e->nextElem;
+    }
+    return tree_all_known(e->stack_elem_data);
+}

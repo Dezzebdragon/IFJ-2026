@@ -66,3 +66,22 @@ type_t *type_copy(type_t *t){
     }
     return copy_type;
 }
+
+bool type_append(type_t *u, type_t *t){
+    if(u == NULL || t == NULL){
+        return false;
+    }
+    union_elem *new_elem = malloc(sizeof(union_elem));
+    if(new_elem == NULL){
+        return false;
+    }
+    new_elem->union_type = t;
+    new_elem->next = NULL;
+
+    union_elem **tail = &u->members;
+    while(*tail != NULL){
+        tail = &(*tail)->next;
+    }
+    *tail = new_elem;
+    return true;
+}

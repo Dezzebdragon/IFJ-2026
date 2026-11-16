@@ -89,4 +89,12 @@ bool sym_add_param(tdata *d, char *par_name, type_t *par_type);
 tdata* sym_search_global(tstack *s, char *k);
 
 bool sym_insert_global(tstack *s, char *k, tdata d);
+
+/**
+ * @brief Checks that no global symbol is left in STATE_UNKNOWN
+ * @param s Pointer to the symbol table.
+ * @return true if every global symbol is defined, false otherwise.
+ */
+bool sym_check_global(tstack *s);
+
 #endif

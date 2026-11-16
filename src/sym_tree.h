@@ -122,4 +122,11 @@ tnode* sym_tree_insert(tnode *root_ptr, char *k, tdata d);
  *         or NULL if the tree is empty.
  */
 tnode* sym_tree_min(tnode *root_ptr);
+
+/**
+ * @brief Recursively checks if node is STATE_UNKNOWN
+ * @param n Pointer to the tree node.
+ * @return true if every global symbol is defined, false otherwise.
+ */
+bool tree_all_known(tnode *n);
 #endif
