@@ -5,6 +5,7 @@
 #include "stdbool.h"
 #include "ctype.h"
 #include "string.h"
+#include "math.h"
 
 #define STRING_INIT_SIZE 10
 
@@ -31,7 +32,7 @@ const char *const keyword_names[KEYWORD_COUNT] = {
   [FOR] = "for",
   [LIST] = "List",
   [MATCH] = "match",
-  [TYPE] = "Type",
+  [TYPE] = "type",
 };
 
 void str_init(string_t *str)
@@ -290,6 +291,13 @@ token_t get_token(void)
                         if(line_start) indent_counted = true;
                         state = STATE_DIVIDE;
                         break;
+                    case '\r':
+                        break;
+                    default:
+                        fprintf(stderr, "Error: Unknown character '%c' at line %u, column %u\n", c, line, column);
+                        fill_token(&token, TOK_ERROR, line, column, block);
+                        token.value.i = 1;
+                        return token;
                 }
                 break;
             default:
@@ -561,11 +569,20 @@ token_t get_token(void)
                     state = STATE_EXP_SIGN;
                 }
                 else {
-                    ungetc(c, stdin);
-                    column--;
+                    if(c != 'd' && c != 'D') {
+                        ungetc(c, stdin);
+                        column--;
+                    }
                     char **endptr = NULL;
                     double tmp = strtod(token.value.s.data, endptr);
                     free(token.value.s.data);
+                    if(isinf(tmp)) {
+                        fprintf(stderr, "Error: Double literal out of range at line %u, column %u\n", line, column);
+                        fill_token(&token, TOK_ERROR, line, column, block);
+                        token.value.i = 1;
+                        return token;
+                    }
+
                     fill_token(&token, TOK_DOUBLE_LIT, line, column, block);
                     token.value.d = tmp;
                     return token;
@@ -589,7 +606,7 @@ token_t get_token(void)
                 }
                 break;
             case STATE_EXP_SIGN:
-                if(c == '-') {
+                if(c == '-' || c == '+') {
                     char_push(&token.value.s, (char)c);
                     c = getchar();
                     column++;
@@ -613,15 +630,21 @@ token_t get_token(void)
                 else if(c == '_') {
                     state = STATE_EXP_US;
                 }
-                else if(c == 'd' || c == 'D') {
-                    // skip
-                }
                 else {
-                    ungetc(c, stdin);
-                    column--;
+                    if(c != 'd' && c != 'D') {
+                        ungetc(c, stdin);
+                        column--;
+                    }
                     char **endptr = NULL;
                     double tmp = strtod(token.value.s.data, endptr);
                     free(token.value.s.data);
+                    if(isinf(tmp)) {
+                        fprintf(stderr, "Error: Double literal out of range at line %u, column %u\n", line, column);
+                        fill_token(&token, TOK_ERROR, line, column, block);
+                        token.value.i = 1;
+                        return token;
+                    }
+
                     fill_token(&token, TOK_DOUBLE_LIT, line, column, block);
                     token.value.d = tmp;
                     return token;
