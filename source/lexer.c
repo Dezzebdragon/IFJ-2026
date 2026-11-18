@@ -40,7 +40,7 @@ void str_init(string_t *str)
     str->data = malloc(STRING_INIT_SIZE);
     if(str->data == NULL) {
         fprintf(stderr, "Error: Memory allocation failed in str_init\n");
-        exit(EXIT_FAILURE); // TODO: handle exit codes
+        exit(99); //internal error
     }
     str->length = 0;
     str->allocated = STRING_INIT_SIZE;
@@ -57,7 +57,7 @@ void char_push(string_t *str, char c){
         if(tmp == NULL){
             fprintf(stderr, "Error: Memory allocation failed in char_push\n");
             free(str->data);
-            exit(EXIT_FAILURE); // TODO: handle exit codes
+            exit(99); // internal error
         }
         str->data = tmp;
         str->allocated = new_size;
@@ -137,7 +137,7 @@ token_t get_token(void)
                         unsigned *tmp = realloc(indent_stack, new_cap * sizeof *tmp);
                         if(tmp == NULL) {
                             fprintf(stderr, "Error: Memory allocation failed in indent stack\n");
-                            exit(EXIT_FAILURE); // TODO: handle exit codes
+                            exit(99); // internal error
                         }
                         indent_stack = tmp;
                         indent_cap = new_cap;
@@ -302,7 +302,7 @@ token_t get_token(void)
                 break;
             default:
                 fprintf(stderr, "Error: Unknown character '%c' at line %u, column %u\n", c, line, column);
-                exit(EXIT_FAILURE); // TODO: handle exit codes
+                exit(99); // internal error: unknown lexer state
                 //TODO: handle the rest of the unknown characters and states
             //break;
 
@@ -746,7 +746,11 @@ token_t get_token(void)
                 else {
                     //ungetc(c, stdin); column--;
                     fprintf(stderr, "Error: Invalid token '&' at line %u, column %u\n", line, column);
-                    exit(EXIT_FAILURE); // TODO: handle exit codes
+                    free(token.value.s.data);
+                    token.value.s.data = NULL;
+                    fill_token(&token, TOK_ERROR, line, column, block);
+                    token.value.i = 1;
+                    return token;
 
                 }
                 break;
@@ -773,7 +777,11 @@ token_t get_token(void)
                 }
                 else if(c == '\n' || c == EOF) {
                     fprintf(stderr, "Error: Unterminated string literal at line %u, column %u\n", line, column);
-                    exit(EXIT_FAILURE); // TODO: handle exit codes
+                    free(token.value.s.data);
+                    token.value.s.data = NULL;
+                    fill_token(&token, TOK_ERROR, line, column, block);
+                    token.value.i = 1;
+                    return token;
                 }
                 else {
                     char_push(&token.value.s, (char)c);
@@ -798,11 +806,19 @@ token_t get_token(void)
                 }
                 else if(c == EOF) {
                     fprintf(stderr, "Error: Unterminated string literal at line %u, column %u\n", line, column);
-                    exit(EXIT_FAILURE); // TODO: handle exit codes
+                    free(token.value.s.data);
+                    token.value.s.data = NULL;
+                    fill_token(&token, TOK_ERROR, line, column, block);
+                    token.value.i = 1;
+                    return token;
                 }
                 else {
                     fprintf(stderr, "Error: Invalid escape sequence '\\%c' at line %u, column %u\n", c, line, column);
-                    exit(EXIT_FAILURE); // TODO: handle exit codes
+                    free(token.value.s.data);
+                    token.value.s.data = NULL;
+                    fill_token(&token, TOK_ERROR, line, column, block);
+                    token.value.i = 1;
+                    return token;
                 }
                 state = STATE_INSIDE_STRING;
                 break;
@@ -830,7 +846,11 @@ token_t get_token(void)
                     }
                     else if(c == '\n' || c == EOF) {
                         fprintf(stderr, "Error: Unterminated string literal at line %u, column %u\n", line, column);
-                        exit(EXIT_FAILURE); // TODO: handle exit codes
+                        free(token.value.s.data);
+                        token.value.s.data = NULL;
+                        fill_token(&token, TOK_ERROR, line, column, block);
+                        token.value.i = 1;
+                        return token;
                     }
                     else {
                         char_push(&token.value.s, (char)c);
@@ -847,7 +867,11 @@ token_t get_token(void)
                 }
                 else if(c == EOF) {
                     fprintf(stderr, "Error: Unterminated multiline string at line %u, column %u\n", line, column);
-                    exit(EXIT_FAILURE); // TODO: handle exit codes
+                    free(token.value.s.data);
+                    token.value.s.data = NULL;
+                    fill_token(&token, TOK_ERROR, line, column, block);
+                    token.value.i = 1;
+                    return token;
                 }
                 else {
                     char_push(&token.value.s, (char)c);
@@ -860,7 +884,11 @@ token_t get_token(void)
                 }
                 else if(c == EOF) {
                     fprintf(stderr, "Error: Unterminated multiline string at line %u, column %u\n", line, column);
-                    exit(EXIT_FAILURE); // TODO: handle exit codes
+                    free(token.value.s.data);
+                    token.value.s.data = NULL;
+                    fill_token(&token, TOK_ERROR, line, column, block);
+                    token.value.i = 1;
+                    return token;
                 }
                 else {
                     char_push(&token.value.s, '"');
@@ -877,7 +905,11 @@ token_t get_token(void)
                 }
                 else if(c == EOF) {
                     fprintf(stderr, "Error: Unterminated multiline string at line %u, column %u\n", line, column);
-                    exit(EXIT_FAILURE); // TODO: handle exit codes
+                    free(token.value.s.data);
+                    token.value.s.data = NULL;
+                    fill_token(&token, TOK_ERROR, line, column, block);
+                    token.value.i = 1;
+                    return token;
                 }
                 else {
                     char_push(&token.value.s, '"');
