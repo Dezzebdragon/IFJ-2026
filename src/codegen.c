@@ -18,9 +18,11 @@ void init_params(ast_t *node) {
 }
 
 void find_declarations(ast_t *node) {
+    fprintf(stderr, "Finding declarations in %d node \n", node->kind);
     ast_t *list_item;
     switch(node->kind) {
         case AST_BLOCK:
+            list_item = node->as.block.stmts;
             while(list_item) {
                 find_declarations(list_item);
                 list_item = list_item->next;
@@ -57,6 +59,8 @@ void generate_node(ast_t *node) {
         return;
     }
 
+    fprintf(stderr, "DEBUG: Generating node %d\n", node->kind);
+
     switch(node->kind) {
         case AST_PROGRAM:
             printf(".IFJcode26\n\n");
@@ -82,6 +86,7 @@ void generate_node(ast_t *node) {
                 init_params(node->as.func.params);
             // moove all var/val declarations from this function here
             find_declarations(node->as.func.body);
+            // TODO name mangling
 
             generate_node(node->as.func.body);
   
@@ -163,6 +168,7 @@ void generate_node(ast_t *node) {
             break;
         
         case AST_LITERAL:
+            if(!node->type) {fprintf(stderr, "ERR: type NULL in literal\n"); return;}
             switch(node->type->type_kind) {
                 case T_INT:
                     printf("PUSHS int@%d\n", node->as.literal.value.i);
@@ -209,7 +215,7 @@ void generate_node(ast_t *node) {
                     printf("IDIVS\n");
                 break;
             case TOK_PLUS:
-                if(node->as.binop.left->type->type_kind == T_STRING)
+                if(false)//node->as.binop.left->type->type_kind == T_STRING)
                     fprintf(stderr, "WARNING: TODO concat\n");
                 else
                     printf("ADDS\n");
