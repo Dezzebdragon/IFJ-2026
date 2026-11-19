@@ -10,7 +10,7 @@
 #include "stack_precedence.h"
 #include "ast.h"
 
-#define NUM_SYMBOLS  19
+#define NUM_SYMBOLS  21
 
 /**
  * @brief Initializes the precedence stack and pushes the bottom marker '$'.

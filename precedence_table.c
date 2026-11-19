@@ -11,26 +11,28 @@ Author: Igor Lettrich xlettri00
 static token_t NO_TOKEN = {0};
 
 static char prec_table[NUM_SYMBOLS][NUM_SYMBOLS] = {
-/*            !  -^1     *    /    +    -    <    <=   >   >=    ==   !=   ||   &&   .    (    )    i    $  */
-/*  !  */   {' ', ' ',  '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '<', '<', '>', '<', '>'},
-/* -^1 */   {' ', ' ',  '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '<', '<', '>', '<', '>'},
-/*  *  */   {'<', '<',  '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '<', '<', '>', '<', '>'},
-/*  /  */   {'<', '<',  '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '<', '<', '>', '<', '>'},
-/*  +  */   {'<', '<',  '<', '<', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '<', '<', '>', '<', '>'},
-/*  -  */   {'<', '<',  '<', '<', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '<', '<', '>', '<', '>'},
-/*  <  */   {'<', '<',  '<', '<', '<', '<', ' ', ' ', ' ', ' ', '>', '>', '>', '>', '<', '<', '>', '<', '>'},
-/*  <= */   {'<', '<',  '<', '<', '<', '<', ' ', ' ', ' ', ' ', '>', '>', '>', '>', '<', '<', '>', '<', '>'},
-/*  >  */   {'<', '<',  '<', '<', '<', '<', ' ', ' ', ' ', ' ', '>', '>', '>', '>', '<', '<', '>', '<', '>'},
-/*  >= */   {'<', '<',  '<', '<', '<', '<', ' ', ' ', ' ', ' ', '>', '>', '>', '>', '<', '<', '>', '<', '>'},
-/*  == */   {'<', '<',  '<', '<', '<', '<', '<', '<', '<', '<', ' ', ' ', '>', '>', '<', '<', '>', '<', '>'},
-/*  != */   {'<', '<',  '<', '<', '<', '<', '<', '<', '<', '<', ' ', ' ', '>', '>', '<', '<', '>', '<', '>'},
-/*  || */   {'<', '<',  '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '>', '<', '<', '<', '>', '<', '>'},
-/*  && */   {'<', '<',  '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '>', '>', '<', '<', '>', '<', '>'},
-/*  .  */   {' ', ' ',  '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', ' ', '>', '<', '>'},
-/*  (  */   {'<', '<',  '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '=', '<', ' '},
-/*  )  */   {'<', '<',  '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', ' ', '>', ' ', '>'},
-/*  i  */   {'>', '>',  '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', ' ', '>', ' ', '>'},
-/*  $  */   {'<', '<',  '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', ' ', '<', ' '}
+/*            !    -^1  *    /    +    -    <    <=   >    >=   ==   !=   ||   &&   .   FOO   ,    (    )    i    $   */
+/*   ! */   {' ', ' ', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '<', ' ', '>', '<', '>', '<', '>'},
+/* -^1 */   {' ', ' ', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '<', ' ', '>', '<', '>', '<', '>'},
+/*   * */   {'<', '<', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '<', ' ', '>', '<', '>', '<', '>'},
+/*   / */   {'<', '<', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '<', ' ', '>', '<', '>', '<', '>'},
+/*   + */   {'<', '<', '<', '<', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '<', ' ', '>', '<', '>', '<', '>'},
+/*   - */   {'<', '<', '<', '<', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '<', ' ', '>', '<', '>', '<', '>'},
+/*   < */   {'<', '<', '<', '<', '<', '<', ' ', ' ', ' ', ' ', '>', '>', '>', '>', '<', ' ', '>', '<', '>', '<', '>'},
+/*  <= */   {'<', '<', '<', '<', '<', '<', ' ', ' ', ' ', ' ', '>', '>', '>', '>', '<', ' ', '>', '<', '>', '<', '>'},
+/*   > */   {'<', '<', '<', '<', '<', '<', ' ', ' ', ' ', ' ', '>', '>', '>', '>', '<', ' ', '>', '<', '>', '<', '>'},
+/*  >= */   {'<', '<', '<', '<', '<', '<', ' ', ' ', ' ', ' ', '>', '>', '>', '>', '<', ' ', '>', '<', '>', '<', '>'},
+/*  == */   {'<', '<', '<', '<', '<', '<', '<', '<', '<', '<', ' ', ' ', '>', '>', '<', ' ', '>', '<', '>', '<', '>'},
+/*  != */   {'<', '<', '<', '<', '<', '<', '<', '<', '<', '<', ' ', ' ', '>', '>', '<', ' ', '>', '<', '>', '<', '>'},
+/*  || */   {'<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '>', '<', '<', ' ', '>', '<', '>', '<', '>'},
+/*  && */   {'<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '>', '>', '<', ' ', '>', '<', '>', '<', '>'},
+/*   . */   {' ', ' ', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', ' ', '>', ' ', '>', '<', '>'},
+/* FOO */   {'<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', ' ', '=', '<', '=', '<', ' '},
+/*   , */   {'<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', ' ', '=', '<', '=', '<', ' '},
+/*   ( */   {'<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', ' ', ' ', '<', '=', '<', ' '},
+/*   ) */   {'<', '<', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', ' ', '>', ' ', '>', ' ', '>'},
+/*   i */   {'>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', ' ', '>', ' ', '>', ' ', '>'},
+/*   $ */   {'<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', ' ', ' ', '<', ' ', '<', ' '}
 };
 
 static Symbols token_to_symbol(token_t token){
@@ -71,7 +73,7 @@ static Symbols token_to_symbol(token_t token){
     case TOK_EOF:
         return id_dollar;
     case TOK_COMMA:
-        return id_dollar;
+        return id_comma;
     case TOK_NOT:
         return id_not;
     case TOK_ID:
@@ -119,16 +121,54 @@ static bool is_oprator(Symbols symbol){
     return symbol >= id_multipy && symbol <= id_dot;
 }
 
-// copies string into newly allocated memory
-static char *copy_string(const char *src){
-    if(src == NULL){
-        return NULL;
+static ast_t *expr_to_sem_tree(stack *s_postfix);
+
+// FOO ( [E (, E)*] ) --> E
+// stack: < FOO E , E , E )      arguments are on the top of s_postfix in postfix form
+static bool reduce_call(stack *s, stack *s_postfix){
+    prec_stack_pop(s); // pop )
+    int argc = 0;
+    if(prec_stack_top_symbol(s) == non_term){
+        for(;;){
+            prec_stack_pop(s); // pop E (argument)
+            argc++;
+            if(prec_stack_top_symbol(s) != id_comma){
+                break;
+            }
+            prec_stack_pop(s); // pop ,
+            if(prec_stack_top_symbol(s) != non_term){
+                return false; // f(a, ) 
+            }
+        }
     }
-    char *dst = malloc(strlen(src) + 1);
-    if(dst != NULL){
-        strcpy(dst, src);
+    if(prec_stack_top_symbol(s) != id_foo){
+        return false;
     }
-    return dst;
+    token_t name = prec_stack_top_token(s);
+    prec_stack_pop(s); // pop FOO
+    if(prec_stack_top_symbol(s) != yields_precednece){
+        return false;
+    }
+    prec_stack_pop(s); // pop <
+
+    // arguments: the last one is on the top of s_postfix
+    ast_t *args = NULL;
+    for(int k = 0; k < argc; k++){
+        ast_t *arg = expr_to_sem_tree(s_postfix);
+        if(arg == NULL){
+            return false;
+        }
+        arg->next = args; // prepend -> correct order
+        args = arg;
+    }
+    ast_t *call = ast_new(AST_CALL);
+    call->name = name.value.s.data;
+    call->as.call.args = args;
+
+    // call is now one finished operand
+    prec_stack_push_node(s_postfix, id_identifier, NO_TOKEN, call);
+    prec_stack_push(s, non_term, NO_TOKEN); // push E
+    return true;
 }
 
 // applies one rule, returns false if no rule can be applied (syntax error)
@@ -178,16 +218,16 @@ static bool process_expression(stack *s, stack *s_postfix){
         }
         return false;
     }
-    // (E)
     if(prec_stack_top_symbol(s) == id_right_bracket){
+        // (E)  -- below ')' is E and below E is '('
+        stack_el *below = s->top->next;
+        bool grouping = below != NULL && below->symbol == non_term &&
+                        below->next != NULL && below->next->symbol == id_left_bracket;
+        if(!grouping){
+            return reduce_call(s, s_postfix); // FOO ( args )
+        }
         prec_stack_pop(s); // pop )
-        if(prec_stack_top_symbol(s) != non_term){
-            return false;
-        }
         prec_stack_pop(s); // pop E
-        if(prec_stack_top_symbol(s) != id_left_bracket){
-            return false;
-        }
         prec_stack_pop(s); // pop (
         if(prec_stack_top_symbol(s) != yields_precednece){
             return false;
@@ -270,6 +310,13 @@ void precedence_push(stack *s, stack *s_postfix, token_t token){
     // '-' is unary if before it is not operand (i, ')' or E)
     if(new_symbol == id_minus && !after_operand(s)){
         new_symbol = id_negative;
+    }
+
+    // i( --> function call: identifier on top becomes id_foo, '(' is swallowed
+    if(new_symbol == id_left_bracket && prec_stack_top_symbol(s) == id_identifier &&
+       prec_stack_top_token(s).name == TOK_ID){
+        s->top->symbol = id_foo;
+        return;
     }
 
     // () is unit literal: '(' is replaced by operand, '<' under it stays
@@ -379,7 +426,7 @@ static ast_t *expr_to_sem_tree(stack *s_postfix){
     // identifier
     if(token.name == TOK_ID){
         ast_t *operand_id = ast_new(AST_ID);
-        operand_id->name = copy_string(token.value.s.data);
+        operand_id->name = token.value.s.data;
         return operand_id;
     }
     // literal (name stays NULL)
@@ -388,8 +435,7 @@ static ast_t *expr_to_sem_tree(stack *s_postfix){
         // unit ()
         // TO DO: operand_lit->type = Unit
     } else if(token.name == TOK_STRING_LIT){
-        operand_lit->as.literal.value.s = token.value.s;
-        operand_lit->as.literal.value.s.data = copy_string(token.value.s.data);
+        operand_lit->as.literal.value = token.value;
         // TO DO: operand_lit->type = String
     } else{
         operand_lit->as.literal.value = token.value; // TOK_INT_LIT .i, TOK_DOUBLE_LIT .d, TOK_BOOL

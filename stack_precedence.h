@@ -21,6 +21,8 @@ typedef enum {
     id_or,
     id_and,
     id_dot,
+    id_foo,
+    id_comma,
     id_left_bracket,
     id_right_bracket,
     id_identifier,
