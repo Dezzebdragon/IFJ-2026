@@ -41,6 +41,9 @@ void find_declarations(ast_t *node) {
         case AST_VAR:
             printf("DEFVAR LF@%s\n", node->name);
             break;
+        default:
+        // var declaration cannot be here
+        return;
     }
 }
 
@@ -102,7 +105,7 @@ void generate_node(ast_t *node) {
             break;
 
         case AST_RETURN:
-            generate_node(node->as.ass);
+            generate_node(node->as.ass.value);
             break;
 
         case AST_CALL:
@@ -117,14 +120,14 @@ void generate_node(ast_t *node) {
             if_count++;
             if(node->as.if_node.else_node == NULL) {
                 generate_node(node->as.if_node.cond);
-                printf("PUSHS %a\n", false); // muze vyhodnocovat i int jak v c?
+                printf("PUSHS bool@false\n"); // muze vyhodnocovat i int jak v c?
                 printf("JUMPIFEQS ENDIF$%d\n", if_loc);
                 generate_node(node->as.if_node.then_node);
                 printf("LABEL ENDIF$%d\n", if_loc);
             }
             else {
                 generate_node(node->as.if_node.cond);
-                printf("PUSHS %a\n", false);
+                printf("PUSHS bool@false\n");
                 printf("JUMPIFEQS ELSE$%d\n", if_loc);
                 generate_node(node->as.if_node.then_node);
                 printf("JMUP ENDIF$%d\n", if_loc);
@@ -138,12 +141,12 @@ void generate_node(ast_t *node) {
             unsigned while_loc = while_count;
             while_count++;
             generate_node(node->as.loop.cond);
-            printf("PUSHS %a\n", false);
+            printf("PUSHS bool@false\n");
             printf("JUMPIFEQS ENDWHILE$%d\n", while_loc);
             printf("LABEL WHILE$%d\n", while_loc);
             generate_node(node->as.loop.body);
             generate_node(node->as.loop.cond);
-            printf("PUSHS %a\n", true);
+            printf("PUSHS bool@true\n");
             printf("JUMPIFEQS WHILE$%d\n", while_loc);
             printf("LABEL ENDWHILE$%d\n", while_loc);
             break;
@@ -151,7 +154,7 @@ void generate_node(ast_t *node) {
         case AST_VAL: // declarations handled at the beginning of function
         case AST_VAR:
         case AST_ASSIGN:
-            generate_node(node->as.ass);
+            generate_node(node->as.ass.value);
             printf("POPS LF@%s\n", node->name);
             break;
             
@@ -162,10 +165,17 @@ void generate_node(ast_t *node) {
         case AST_LITERAL:
             switch(node->type->type_kind) {
                 case T_INT:
-                    printf("PUSHS %a\n", node->as.literal.value.i);
+                    printf("PUSHS int@%d\n", node->as.literal.value.i);
                     break;
                 case T_DOUBLE:
-                    printf("PUSHS %a\n", node->as.literal.value.d);
+                    printf("PUSHS float@%a\n", node->as.literal.value.d);
+                    break;
+                case T_BOOL:
+                    if(node->as.literal.value.i)
+                        printf("PUSHS bool@true");
+                    else
+                        printf("PUSHS bool@false");
+                    break;
                 default:
                     fprintf(stderr, "WARNING: Literal not yet supported");
                     break;
@@ -241,6 +251,7 @@ void generate_node(ast_t *node) {
             case TOK_NOT_EQ:
                 printf("EQS\n");
                 printf("NOT\n");
+                break;
             case TOK_AND:
                 printf("ANDS\n");
                 break;
@@ -251,7 +262,8 @@ void generate_node(ast_t *node) {
                 fprintf(stderr, "WARNING: BinOp %d not yet supported", node->as.binop.op);
                 break;
             }
-            
+            break;
+
         default:
             fprintf(stderr, "WARNING: AST node kind %d not yet supported\n", node->kind);
             break;
