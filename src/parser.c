@@ -4,6 +4,7 @@ Varianta: vv-BVS
 Author: Daniel Christopher Vuckan (xvuckad00)
 */
 #include "parser.h"
+#include "semantic.h"
 #include <string.h>
 #include "sym_table.h"
 #include "ast.h"
@@ -16,17 +17,14 @@ static ast_t prog;
 static stack pre_s;      
 static stack pre_p;
 
-//TODO SYMTABLE name of function whose body is being parsed (NULL outside), used by return
 static char *cur_func = NULL;
-//TODO SYMTABLE true after @main def was parsed, checked at end of program
 static bool has_main = false;
 
 void program_end(){
-    //dealocates data structs TODO
     sym_dispose(&sym_s);
     ast_dispose(&prog);
-    pre_stack_dispose(&pre_s);
-    pre_stack_dispose(&pre_p);
+    prec_stack_dispose(&pre_s);
+    prec_stack_dispose(&pre_p);
 }
 
 void exit_error(err_code_t err, char *msg){
@@ -34,6 +32,74 @@ void exit_error(err_code_t err, char *msg){
     fprintf(stderr, "Error %d: %s\n",
             err, msg);
     exit(err);
+}
+
+static void sym_add_builtin(char *name, type_t *ret, int count, const type_kind_t *params){
+    tdata d = {0};
+    d.kind = SYM_BUILTIN;
+    d.state = STATE_KNOWN;
+    d.type = ret;
+
+    for (int i = 0; i < count; i++){
+        type_t p = { params[i], NULL, NULL };
+        if (!sym_add_param(&d, "p", &p)){
+            exit_error(ERR_INTERNAL, "failed to allocate memory for built-in parameter");
+        }
+    }
+
+    if (!sym_insert_global(&sym_s, name, d)){
+        exit_error(ERR_INTERNAL, "failed to insert built-in function");
+    }
+}
+
+void sym_inject_builtins(){
+
+    //inject build in types
+    type_t t_unit = { T_UNIT, NULL, NULL };
+    type_t t_int = { T_INT, NULL, NULL };
+    type_t t_double = { T_DOUBLE, NULL, NULL };
+    type_t t_string = { T_STRING, NULL, NULL };
+    type_t t_bool = { T_BOOL, NULL, NULL };
+
+    const type_kind_t p_any[] = { T_ANY };
+    const type_kind_t p_double[] = { T_DOUBLE };
+    const type_kind_t p_string[] = { T_STRING };
+    const type_kind_t p_int[] = { T_INT };
+    const type_kind_t p_str_int[] = { T_STRING, T_INT };
+    const type_kind_t p_substr[] = { T_STRING, T_INT, T_INT };
+
+    //inject buid in functions
+    sym_add_builtin("print",&t_unit,1, p_any);
+    sym_add_builtin("readLine",&t_string, 0, NULL);
+    sym_add_builtin("readInt",&t_int,0, NULL);
+    sym_add_builtin("readDouble", &t_double, 0, NULL);
+    sym_add_builtin("toStr",&t_string, 1, p_any);
+    sym_add_builtin("toInt",&t_int,1, p_double);
+    sym_add_builtin("strLength",&t_int,1, p_string);
+    sym_add_builtin("subStr",&t_string, 3, p_substr);
+    sym_add_builtin("ord",&t_int,2, p_str_int);
+    sym_add_builtin("chr",&t_string, 1, p_int);
+    sym_add_builtin("readBoolean", &t_bool, 0, NULL);
+
+    //readIntMaybe ret type
+    type_t *int_maybe = type_create(T_UNION);
+    if (int_maybe == NULL || !type_append(int_maybe, type_create(T_INT)) || !type_append(int_maybe, type_create(T_UNIT))){
+        type_free(int_maybe);
+        exit_error(ERR_INTERNAL, "failed to allocate memory for type");
+    }
+
+    //readDoubleMaybe ret type
+    type_t *dbl_maybe = type_create(T_UNION);
+    if (dbl_maybe == NULL || !type_append(dbl_maybe, type_create(T_DOUBLE)) || !type_append(dbl_maybe, type_create(T_UNIT))){
+        type_free(dbl_maybe);
+        exit_error(ERR_INTERNAL, "failed to allocate memory for type");
+    }
+
+    sym_add_builtin("readIntMaybe", int_maybe, 0, NULL);
+    sym_add_builtin("readDoubleMaybe", dbl_maybe, 0, NULL);
+    
+    type_free(int_maybe);
+    type_free(dbl_maybe);
 }
 
 token_t next_token(){
@@ -448,9 +514,22 @@ ast_t *n_nvzor(token_t id){
 
         //check if class is defined
         tdata *cls = sym_search_global(&sym_s, pat->name);
-        if (cls == NULL || cls->kind != SYM_CLASS || cls->state != STATE_KNOWN)
+        if (cls == NULL)
         {
-            exit_error(ERR_UNDEF, "undefined case class in pattern");
+            //not defined yet
+            tdata ph = {0};
+            ph.kind = SYM_CLASS;
+            ph.state = STATE_UNKNOWN;
+            ph.type = NULL;
+
+            if (!sym_insert_global(&sym_s, pat->name, ph))
+            {
+                exit_error(ERR_INTERNAL, "failed to insert type into symtable");
+            }
+        }
+        else if (cls->kind != SYM_CLASS)
+        {
+            exit_error(ERR_UNDEF, "name in pattern is not a case class");
         }
 
         n_vargs(&pat->as.class.fields);
@@ -461,16 +540,10 @@ ast_t *n_nvzor(token_t id){
             exit_error(ERR_SYNTAX, "expected ')'");
         }
 
-        //check arguments
-        param_elem *attr = cls->params.head_param;
+        //names in pattern, only for redefinition check (types filled by semantic)
+        type_t unknown_type = { T_UNKNOWN, NULL, NULL };
         for (ast_t *f = pat->as.class.fields; f != NULL; f = f->next)
         {
-            if (attr == NULL)
-            {
-                exit_error(ERR_ARGS, "too many names in class pattern");
-            }
-
-            //case param redefinition
             if (sym_search_block(&sym_s, f->name) != NULL)
             {
                 exit_error(ERR_REDEF, "redefinition of name in pattern");
@@ -479,19 +552,12 @@ ast_t *n_nvzor(token_t id){
             tdata d = {0};
             d.kind = SYM_VAL;
             d.state = STATE_KNOWN;
-            d.type = attr->param_type;
+            d.type = &unknown_type;
 
             if (!sym_insert(&sym_s, f->name, d))
             {
                 exit_error(ERR_INTERNAL, "failed to insert pattern name into symtable");
             }
-
-            attr = attr->next_param;
-        }
-
-        if (attr != NULL)
-        {
-            exit_error(ERR_ARGS, "too few names in class pattern");
         }
 
         return pat;
@@ -761,30 +827,45 @@ void n_ifhodnota(){
     {
         exit_error(ERR_SYNTAX, "expected 'if'");
     }
-    precedence_push(&pre_s, &pre_p, t);
+
+    //save outer expression, if expression is built on fresh stacks
+    stack save_s = pre_s;
+    stack save_p = pre_p;
+    precedence_init(&pre_s);
+    s_postfix_init(&pre_p);
+
+    ast_t *ifv = ast_new(AST_IF);
+    ifv->as.if_node.is_expr = true;
 
     //condition
-    n_vyraz();
+    ifv->as.if_node.cond = n_vyraz();
 
     t = next_token();
     if (!t_keyword(THEN, t))
     {
         exit_error(ERR_SYNTAX, "expected 'then'");
     }
-    precedence_push(&pre_s, &pre_p, t);
 
     //then branch
-    n_vyraz();
+    ifv->as.if_node.then_node = n_vyraz();
 
     t = next_token();
     if (!t_keyword(ELSE, t))
     {
         exit_error(ERR_SYNTAX, "expected 'else'");
     }
-    precedence_push(&pre_s, &pre_p, t);
 
     //else branch
-    n_vyraz();
+    ifv->as.if_node.else_node = n_vyraz();
+
+    //drop fresh $ and restore outer expression
+    prec_stack_dispose(&pre_s);
+    prec_stack_dispose(&pre_p);
+    pre_s = save_s;
+    pre_p = save_p;
+
+    //if is one operand
+    precedence_push_node(&pre_s, &pre_p, ifv);
 }
 
 ast_t *n_thenvyraz(){
@@ -1282,14 +1363,16 @@ void n_guard(ast_t **list){
 }
 
 void n_by(ast_t *loop){
+    token_t t;
+
     if (t_id("by", peek_token))
     {
-        next_token();
+        t = next_token();
+        delete_token(&t);
 
         loop->as.for_loop.step = n_vyraz();
     }
-    else if (!t_symbol(TOK_EOL, peek_token) && !t_keyword(IF, peek_token) &&
-             !t_keyword(DO, peek_token))
+    else if (!t_symbol(TOK_EOL, peek_token) && !t_keyword(IF, peek_token) && !t_keyword(DO, peek_token))
     {
         exit_error(ERR_SYNTAX, "expected 'by', 'if' or 'do'");
     }
@@ -1312,6 +1395,7 @@ void n_range(ast_t *loop){
     {
         exit_error(ERR_SYNTAX, "expected 'to' or 'until'");
     }
+    delete_token(&t);
 
     //end of range
     loop->as.for_loop.to = n_vyraz();
@@ -1416,18 +1500,22 @@ ast_t *n_telo_prikaz(){
     }
     else if (t_prikaz(peek_token))
     {
+        //also block aparently 
+        ast_t *blok = ast_new(AST_BLOCK);
+
         if (!sym_block_in(&sym_s))
         {
             exit_error(ERR_INTERNAL, "failed to allocate memory for block");
         }
 
-        ast_t *stmt = n_prikaz();
+        ast_append(&blok->as.block.stmts, n_prikaz());
 
         if (!sym_block_out(&sym_s))
         {
             exit_error(ERR_INTERNAL, "closing block on empty symtable");
         }
-        return stmt;
+
+        return blok;
     }
     else
     {
@@ -1545,7 +1633,6 @@ ast_t *n_prikaz(){
         ast_t *loop = ast_new(AST_FOR);
 
         //new block, header variables seen in whole block 
-        //TODO:check if true
         if (!sym_block_in(&sym_s))
         {
             exit_error(ERR_INTERNAL, "failed to allocate memory for block");
@@ -1603,7 +1690,7 @@ ast_t *n_prikaz(){
         }
 
         ast_t *e = n_rvyrazr();
-        
+
         //return without value only in function with explicit Unit = err 6
         if (e == NULL && f->type->type_kind != T_UNIT)
         {
@@ -1758,13 +1845,13 @@ type_t *n_datatypes(){
     {
         type = type_create(T_BOOL);
     }
-    else if (t_id(NULL, t))
+        else if (t_id(NULL, t))
     {
         tdata *d = sym_search_global(&sym_s, t.value.s.data);
 
         if (d == NULL)
         {
-            //class undeclared
+
             tdata ph = {0};
             ph.kind = SYM_CLASS;
             ph.state = STATE_UNKNOWN;
@@ -1785,6 +1872,7 @@ type_t *n_datatypes(){
         {
             //alias type
             type = type_copy(d->type);
+            delete_token(&t);
         }
         else if (d->kind == SYM_CLASS)
         {
@@ -1823,7 +1911,11 @@ void n_nunion(type_t *u){
             exit_error(ERR_SYNTAX, "expected '|'");
         }
 
-        type_append(u, n_datatypes());
+        if (!type_append(u, n_datatypes()))
+        {
+            exit_error(ERR_INTERNAL, "failed to allocate memory for type");
+        }
+
         n_nunion(u);
     }
     else if (!t_symbol(TOK_EOL, peek_token) && !t_symbol(TOK_R_PARENTH, peek_token) && !t_symbol(TOK_COMMA, peek_token) && !t_symbol(TOK_ASSIGN, peek_token))
@@ -1850,7 +1942,11 @@ type_t *n_union(){
         exit_error(ERR_INTERNAL, "failed to allocate memory for type");
     }
 
-    type_append(u, first);
+    if (!type_append(u, first))
+    {
+        exit_error(ERR_INTERNAL, "failed to allocate memory for type");
+    }
+    
     n_nunion(u);
 
     return u;
@@ -2020,7 +2116,7 @@ void n_deffunkcie(ast_t *funk){
         }
     }
 
-    //TODO SYMTABLE return in body needs to know its function
+    //return needs to know current funk
     cur_func = funk->name;
 
     funk->as.func.body = n_telo_vyraz();
@@ -2028,7 +2124,10 @@ void n_deffunkcie(ast_t *funk){
     cur_func = NULL;
 
     //block end
-    sym_block_out(&sym_s);
+    if (!sym_block_out(&sym_s))
+    {
+        exit_error(ERR_INTERNAL, "closing block on empty symtable");
+    }
 }
 
 void n_nl(){
@@ -2110,22 +2209,31 @@ ast_t *n_def(){
         tdata *old = sym_search_global(&sym_s, alias->name);
         if (old != NULL && old->kind == SYM_CLASS && old->state == STATE_UNKNOWN)
         {
-            //alias defined before use
-            exit_error(ERR_UNDEF, "type alias used before its definition");
+            //used before definition becomes alias
+            type_free(old->type);
+            old->type = type_copy(alias->type);
+            if (old->type == NULL)
+            {
+                exit_error(ERR_INTERNAL, "failed to allocate memory for type");
+            }
+            old->kind = SYM_TYPE_ALIAS;
+            old->state = STATE_KNOWN;
         }
         else if (old != NULL)
         {
             exit_error(ERR_REDEF, "redefinition of type alias");
         }
-
-        tdata d = {0};
-        d.kind = SYM_TYPE_ALIAS;
-        d.state = STATE_KNOWN;
-        d.type = alias->type;
-
-        if (!sym_insert_global(&sym_s, alias->name, d))
+        else
         {
-            exit_error(ERR_INTERNAL, "failed to insert type alias into symtable");
+            tdata d = {0};
+            d.kind = SYM_TYPE_ALIAS;
+            d.state = STATE_KNOWN;
+            d.type = alias->type;
+
+            if (!sym_insert_global(&sym_s, alias->name, d))
+            {
+                exit_error(ERR_INTERNAL, "failed to insert type alias into symtable");
+            }
         }
 
         return alias;
@@ -2258,8 +2366,8 @@ void n_prol(){
     if (!t_id("ifj26", t)){
         exit_error(ERR_SYNTAX, "incorrect prolog");
     }
+    delete_token(&t);
 
-    //lexer returns . * as one token
     t = next_token();
     if (!t_symbol(TOK_DOT_STAR, t)){
         exit_error(ERR_SYNTAX, "incorrect prolog");
@@ -2293,6 +2401,9 @@ int main(){
     precedence_init(&pre_s);
     s_postfix_init(&pre_p);
 
+    //inject build in functions
+    sym_inject_builtins();
+
     //parser
     n_prog(&prog);
 
@@ -2302,7 +2413,13 @@ int main(){
         exit_error(ERR_UNDEF, "undefined type");
     }
 
+    if (!has_main)
+    {
+        exit_error(ERR_UNDEF, "missing main function");
+    }
+
     //TODO semantic analysis
+    sem_analysis(&prog, &sym_s);
 
     //TODO code gen
 
