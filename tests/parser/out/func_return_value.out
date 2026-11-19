@@ -1,0 +1,21 @@
+PROGRAM
+  FUNC_DEF inc: Int
+    param: PARAM a: Int
+    body: BLOCK
+      RETURN
+        value: BINOP +
+          left: ID a
+          right: LITERAL INT 1
+  FUNC_DEF last: Int
+    param: PARAM a: Int
+    body: BLOCK
+      VAL b
+        value: BINOP +
+          left: ID a
+          right: LITERAL INT 1
+      ID b
+  FUNC_DEF main: Unit @main
+    body: BLOCK
+      CALL print
+        arg: CALL inc
+          arg: LITERAL INT 1

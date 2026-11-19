@@ -1,0 +1,30 @@
+PROGRAM
+  FUNC_DEF main : Unit
+    BLOCK : Unit
+      VAL a : Int
+        CALL readInt : Int
+      VAL s : String
+        CALL toStr : String
+          ID a : Int
+      VAL n : Int
+        CALL strLength : Int
+          ID s : String
+      VAL sub : String
+        CALL subStr : String
+          ID s : String
+          LITERAL 0 : Int
+          ID n : Int
+      VAL o : Int
+        CALL ord : Int
+          ID s : String
+          LITERAL 0 : Int
+      VAL c : String
+        CALL chr : String
+          ID o : Int
+      VAL d : Int
+        CALL toInt : Int
+          LITERAL 2.5 : Double
+      VAL m : Int | Unit
+        CALL readIntMaybe : Int | Unit
+      CALL print : Unit
+        ID s : String

@@ -1,0 +1,23 @@
+PROGRAM
+  FUNC_DEF main: Unit @main
+    body: BLOCK
+      VAL a
+        value: LITERAL INT 1
+      VAL b
+        value: LITERAL INT 2
+      VAL c
+        value: BINOP <=
+          left: BINOP +
+            left: ID a
+            right: LITERAL INT 1
+          right: BINOP *
+            left: ID b
+            right: LITERAL INT 2
+      VAL e
+        value: BINOP ==
+          left: BINOP <
+            left: ID a
+            right: ID b
+          right: BINOP >
+            left: ID b
+            right: ID a

@@ -1,0 +1,26 @@
+PROGRAM
+  TYPE_DEF Num : Int | String
+  FUNC_DEF f : Int
+    PARAM v : Int | String
+    BLOCK : Int
+      MATCH : Int
+        ID v : Int | String
+        CASE
+          CASE_LITERAL 0 : Int
+          LITERAL 1 : Int
+        CASE
+          CASE_TYPED n : Int
+          BINOP > : Boolean
+            ID n : Int
+            LITERAL 0 : Int
+          ID n : Int
+        CASE
+          CASE_TYPED s : String
+          LITERAL 2 : Int
+        CASE
+          CASE_SINK
+          LITERAL 3 : Int
+  FUNC_DEF main : Unit
+    BLOCK : Unit
+      VAL ok : Int
+        LITERAL 0 : Int

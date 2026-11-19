@@ -1,0 +1,28 @@
+PROGRAM
+  FUNC_DEF add: Int
+    param: PARAM x: Int
+    param: PARAM y: Int
+    body: BINOP +
+      left: ID x
+      right: ID y
+  FUNC_DEF main: Unit @main
+    body: BLOCK
+      VAL a
+        value: LITERAL INT 1
+      VAL n
+        value: CALL readInt
+      VAL r
+        value: BINOP +
+          left: CALL add
+            arg: LITERAL INT 1
+            arg: BINOP *
+              left: ID a
+              right: LITERAL INT 2
+          right: CALL add
+            arg: ID a
+            arg: ID a
+      CALL print
+        arg: CALL toStr
+          arg: CALL add
+            arg: LITERAL INT 1
+            arg: LITERAL INT 2

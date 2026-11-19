@@ -1,0 +1,15 @@
+PROGRAM
+  FUNC_DEF main : Unit
+    BLOCK : Unit
+      VAR i : Int
+        LITERAL 0 : Int
+      VAL stop : Boolean
+        LITERAL false : Boolean
+      WHILE : Unit
+        UNOP ! : Boolean
+          ID stop : Boolean
+        BLOCK : Unit
+          ASSIGN i : Int
+            BINOP + : Int
+              ID i : Int
+              LITERAL 1 : Int

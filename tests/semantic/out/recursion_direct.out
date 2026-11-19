@@ -1,0 +1,24 @@
+PROGRAM
+  FUNC_DEF fact : Int
+    PARAM n : Int
+    BLOCK : Int
+      IF : Int
+        BINOP < : Boolean
+          ID n : Int
+          LITERAL 2 : Int
+        BLOCK : Int
+          RETURN : Int
+            LITERAL 1 : Int
+        BLOCK : Int
+          RETURN : Int
+            BINOP * : Int
+              ID n : Int
+              CALL fact : Int
+                BINOP - : Int
+                  ID n : Int
+                  LITERAL 1 : Int
+  FUNC_DEF main : Unit
+    BLOCK : Unit
+      VAL r : Int
+        CALL fact : Int
+          LITERAL 5 : Int

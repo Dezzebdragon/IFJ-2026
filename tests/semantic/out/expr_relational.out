@@ -1,0 +1,32 @@
+PROGRAM
+  FUNC_DEF main : Unit
+    BLOCK : Unit
+      VAL a : Boolean
+        BINOP < : Boolean
+          LITERAL 1 : Int
+          LITERAL 2 : Int
+      VAL b : Boolean
+        BINOP >= : Boolean
+          INT_TO_DOUBLE : Double
+            LITERAL 1 : Int
+          LITERAL 2.5 : Double
+      VAL c : Boolean
+        BINOP <= : Boolean
+          LITERAL "a" : String
+          LITERAL "b" : String
+      VAL d : Boolean
+        BINOP == : Boolean
+          INT_TO_DOUBLE : Double
+            LITERAL 1 : Int
+          LITERAL 1 : Double
+      VAL e : Boolean
+        BINOP != : Boolean
+          LITERAL "a" : String
+          LITERAL "b" : String
+      VAL f : Boolean
+        BINOP == : Boolean
+          LITERAL true : Boolean
+          LITERAL false : Boolean
+      VAL g : Boolean
+        UNOP ! : Boolean
+          ID b : Boolean

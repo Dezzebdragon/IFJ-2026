@@ -1,0 +1,23 @@
+PROGRAM
+  FUNC_DEF f: Int
+    param: PARAM v: Double | String | Boolean
+    body: BLOCK
+      MATCH
+        value: ID v
+        case: CASE
+          pattern: CASE_LITERAL DOUBLE 0x1.8p+0
+          body: LITERAL INT 1
+        case: CASE
+          pattern: CASE_LITERAL STRING "x"
+          body: LITERAL INT 2
+        case: CASE
+          pattern: CASE_LITERAL BOOL true
+          body: LITERAL INT 3
+        case: CASE
+          pattern: CASE_SINK
+          body: LITERAL INT 4
+  FUNC_DEF main: Unit @main
+    body: BLOCK
+      CALL print
+        arg: CALL f
+          arg: LITERAL DOUBLE 0x1.8p+0

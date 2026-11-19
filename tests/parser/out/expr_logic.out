@@ -1,0 +1,27 @@
+PROGRAM
+  FUNC_DEF main: Unit @main
+    body: BLOCK
+      VAL p
+        value: LITERAL BOOL true
+      VAL q
+        value: LITERAL BOOL false
+      VAL r
+        value: BINOP ||
+          left: BINOP &&
+            left: UNOP !
+              operand: ID p
+            right: ID q
+          right: BINOP &&
+            left: ID p
+            right: UNOP !
+              operand: ID q
+      VAL s
+        value: UNOP !
+          operand: UNOP !
+            operand: ID p
+      VAL t
+        value: BINOP ||
+          left: ID p
+          right: BINOP &&
+            left: ID q
+            right: ID p

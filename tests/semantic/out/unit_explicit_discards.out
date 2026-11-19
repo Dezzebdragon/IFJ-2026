@@ -1,0 +1,32 @@
+PROGRAM
+  FUNC_DEF f : Unit
+    PARAM a : Int
+    BLOCK : Int
+      VAL x : Int
+        ID a : Int
+      BINOP + : Int
+        ID x : Int
+        LITERAL 1 : Int
+  FUNC_DEF g : Unit
+    PARAM a : Int
+    BLOCK : Unit
+      RETURN : Unit
+        BINOP + : Int
+          ID a : Int
+          LITERAL 1 : Int
+  FUNC_DEF h : Unit
+    PARAM a : Int
+    BLOCK : Unit
+      IF : Unit
+        BINOP < : Boolean
+          ID a : Int
+          LITERAL 0 : Int
+        BLOCK : Unit
+          RETURN : Unit
+        BLOCK : Unit
+          VAL y : Int
+            LITERAL 1 : Int
+  FUNC_DEF main : Unit
+    BLOCK : Unit
+      VAL ok : Int
+        LITERAL 0 : Int

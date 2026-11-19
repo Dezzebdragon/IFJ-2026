@@ -1,0 +1,35 @@
+PROGRAM
+  CLASS_DEF Point
+    param: PARAM x: Int
+    param: PARAM y: Int
+  FUNC_DEF describe: String
+    param: PARAM value: Int | String | Point
+    body: BLOCK
+      MATCH
+        value: ID value
+        case: CASE
+          pattern: CASE_LITERAL INT 0
+          body: LITERAL STRING "zero"
+        case: CASE
+          pattern: CASE_TYPED n: Int
+          guard: BINOP >
+            left: ID n
+            right: LITERAL INT 0
+          body: LITERAL STRING "positive"
+        case: CASE
+          pattern: CASE_TYPED text: String
+          body: ID text
+        case: CASE
+          pattern: CASE_CLASS Point(a, b)
+          body: CALL toStr
+            arg: BINOP +
+              left: ID a
+              right: ID b
+        case: CASE
+          pattern: CASE_SINK
+          body: LITERAL STRING "negative"
+  FUNC_DEF main: Unit @main
+    body: BLOCK
+      CALL print
+        arg: CALL describe
+          arg: LITERAL INT 5

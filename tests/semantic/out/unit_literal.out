@@ -1,0 +1,27 @@
+PROGRAM
+  FUNC_DEF f : Unit
+    BLOCK : Unit
+      LITERAL () : Unit
+  FUNC_DEF g : Int | Unit
+    PARAM a : Int
+    BLOCK : Int | Unit
+      IF : Int | Unit
+        BINOP < : Boolean
+          ID a : Int
+          LITERAL 0 : Int
+        BLOCK : Int | Unit
+          RETURN : Int | Unit
+            LITERAL () : Unit
+        BLOCK : Int | Unit
+          RETURN : Int | Unit
+            ID a : Int
+  FUNC_DEF main : Unit
+    BLOCK : Unit
+      VAL u : Unit
+        LITERAL () : Unit
+      VAL m : Int | Unit
+        CALL readIntMaybe : Int | Unit
+      VAL e : Boolean
+        BINOP == : Boolean
+          ID u : Unit
+          LITERAL () : Unit
