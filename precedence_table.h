@@ -10,7 +10,7 @@
 #include "stack_precedence.h"
 #include "ast.h"
 
-#define NUM_SYMBOLS  16
+#define NUM_SYMBOLS  19
 
 /**
  * @brief Initializes the precedence stack and pushes the bottom marker '$'.
@@ -37,9 +37,12 @@ void s_postfix_init(stack *s_postfix);
  */
 void precedence_push(stack *s,stack *s_postfix, token_t token);
 
-ast_t *expr_to_sem_tree(stack *s_postfix);
+ast_t *end_of_exp(stack *s, stack *s_postfix);
 
+/**
+ * @brief Pushes an already built subtree (function call, if expression) as an operand.
+ */
+void precedence_push_node(stack *s, stack *s_postfix, ast_t *node);
 
-ast_t *end_of_exp();
 
 #endif

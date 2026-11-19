@@ -11,23 +11,26 @@ Author: Igor Lettrich xlettri00
 static token_t NO_TOKEN = {0};
 
 static char prec_table[NUM_SYMBOLS][NUM_SYMBOLS] = {
-/*            !  -^1     *    /    +    -    <    <=   >   >=    ==   !=   (    )    i    $  */
-/*  !  */   {' ', ' ',  '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '<', '>', '<', '>'},
-/* -^1 */   {' ', ' ',  '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '<', '>', '<', '>'},
-/*  *  */   {'<', '<',  '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '<', '>', '<', '>'},
-/*  /  */   {'<', '<',  '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '<', '>', '<', '>'},
-/*  +  */   {'<', '<',  '<', '<', '>', '>', '>', '>', '>', '>', '>', '>', '<', '>', '<', '>'},
-/*  -  */   {'<', '<',  '<', '<', '>', '>', '>', '>', '>', '>', '>', '>', '<', '>', '<', '>'},
-/*  <  */   {'<', '<',  '<', '<', '<', '<', ' ', ' ', ' ', ' ', ' ', ' ', '<', '>', '<', '>'},
-/*  <= */   {'<', '<',  '<', '<', '<', '<', ' ', ' ', ' ', ' ', ' ', ' ', '<', '>', '<', '>'},
-/*  >  */   {'<', '<',  '<', '<', '<', '<', ' ', ' ', ' ', ' ', ' ', ' ', '<', '>', '<', '>'},
-/*  >= */   {'<', '<',  '<', '<', '<', '<', ' ', ' ', ' ', ' ', ' ', ' ', '<', '>', '<', '>'},
-/*  == */   {'<', '<',  '<', '<', '<', '<', ' ', ' ', ' ', ' ', ' ', ' ', '<', '>', '<', '>'},
-/*  != */   {'<', '<',  '<', '<', '<', '<', ' ', ' ', ' ', ' ', ' ', ' ', '<', '>', '<', '>'},
-/*  (  */   {'<', '<',  '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '=', '<', ' '},
-/*  )  */   {'<', '<',  '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', ' ', '>', ' ', '>'},
-/*  i  */   {'>', '>',  '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', ' ', '>', ' ', '>'},
-/*  $  */   {'<', '<',  '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', ' ', '<', ' '}
+/*            !  -^1     *    /    +    -    <    <=   >   >=    ==   !=   ||   &&   .    (    )    i    $  */
+/*  !  */   {' ', ' ',  '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '<', '<', '>', '<', '>'},
+/* -^1 */   {' ', ' ',  '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '<', '<', '>', '<', '>'},
+/*  *  */   {'<', '<',  '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '<', '<', '>', '<', '>'},
+/*  /  */   {'<', '<',  '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '<', '<', '>', '<', '>'},
+/*  +  */   {'<', '<',  '<', '<', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '<', '<', '>', '<', '>'},
+/*  -  */   {'<', '<',  '<', '<', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '<', '<', '>', '<', '>'},
+/*  <  */   {'<', '<',  '<', '<', '<', '<', ' ', ' ', ' ', ' ', '>', '>', '>', '>', '<', '<', '>', '<', '>'},
+/*  <= */   {'<', '<',  '<', '<', '<', '<', ' ', ' ', ' ', ' ', '>', '>', '>', '>', '<', '<', '>', '<', '>'},
+/*  >  */   {'<', '<',  '<', '<', '<', '<', ' ', ' ', ' ', ' ', '>', '>', '>', '>', '<', '<', '>', '<', '>'},
+/*  >= */   {'<', '<',  '<', '<', '<', '<', ' ', ' ', ' ', ' ', '>', '>', '>', '>', '<', '<', '>', '<', '>'},
+/*  == */   {'<', '<',  '<', '<', '<', '<', '<', '<', '<', '<', ' ', ' ', '>', '>', '<', '<', '>', '<', '>'},
+/*  != */   {'<', '<',  '<', '<', '<', '<', '<', '<', '<', '<', ' ', ' ', '>', '>', '<', '<', '>', '<', '>'},
+/*  || */   {'<', '<',  '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '>', '<', '<', '<', '>', '<', '>'},
+/*  && */   {'<', '<',  '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '>', '>', '<', '<', '>', '<', '>'},
+/*  .  */   {' ', ' ',  '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', ' ', '>', '<', '>'},
+/*  (  */   {'<', '<',  '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '=', '<', ' '},
+/*  )  */   {'<', '<',  '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', ' ', '>', ' ', '>'},
+/*  i  */   {'>', '>',  '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', '>', ' ', '>', ' ', '>'},
+/*  $  */   {'<', '<',  '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', '<', ' ', '<', ' '}
 };
 
 static Symbols token_to_symbol(token_t token){
@@ -57,9 +60,17 @@ static Symbols token_to_symbol(token_t token){
         return id_minus;
     case TOK_DIV:
         return id_divide;
+    case TOK_AND:
+        return id_and;
+    case TOK_OR_2:
+        return id_or;
+    case TOK_DOT:
+        return id_dot;
     case TOK_EOL:
         return id_dollar;
     case TOK_EOF:
+        return id_dollar;
+    case TOK_COMMA:
         return id_dollar;
     case TOK_NOT:
         return id_not;
@@ -79,14 +90,18 @@ static Symbols token_to_symbol(token_t token){
 }
 
 static Symbols get_precedence(stack *s, Symbols new_symbol){
-    int left_op = first_term(s);
-    int right_op = new_symbol;
-    char precedence = prec_table[left_op][right_op];
+    Symbols left_op = first_term(s);
+    Symbols right_op = new_symbol;
+    // only terminals can be used as index to the precedence table
+    if(left_op >= NUM_SYMBOLS || right_op >= NUM_SYMBOLS){
+        return id_error;
+    }
     // in case of left and right operad are $ expression was processed
     if(left_op == id_dollar && right_op == id_dollar){
         return id_dollar;
-
-    } else if(precedence == '<'){
+    }
+    char precedence = prec_table[left_op][right_op];
+    if(precedence == '<'){
         return yields_precednece;
 
     } else if(precedence == '>'){
@@ -94,183 +109,293 @@ static Symbols get_precedence(stack *s, Symbols new_symbol){
 
     } else if(precedence == '='){
         return equal_precedence;
-        // in case of ' ' in precedence table function returns an error symbol
-    } else{
-        return id_error;
     }
-}
-// checks if symbol is operand
-static bool is_oprator(Symbols symbol){
-    if(symbol <= id_not_equal){ // id_not_equal is the highest value of operators
-        return true;
-    } else return false;
+    // in case of ' ' in precedence table function returns an error symbol
+    return id_error;
 }
 
-static void process_expression(stack *s, stack *s_postfix){
+// checks if symbol is binary operator (including ||, && and .)
+static bool is_oprator(Symbols symbol){
+    return symbol >= id_multipy && symbol <= id_dot;
+}
+
+// copies string into newly allocated memory
+static char *copy_string(const char *src){
+    if(src == NULL){
+        return NULL;
+    }
+    char *dst = malloc(strlen(src) + 1);
+    if(dst != NULL){
+        strcpy(dst, src);
+    }
+    return dst;
+}
+
+// applies one rule, returns false if no rule can be applied (syntax error)
+static bool process_expression(stack *s, stack *s_postfix){
     // Rules
     // i --> E
-    if(stack_top_symbol(s) == id_identifier){
-        stack_push(s_postfix, stack_top_symbol(s), stack_top_token(s));
-        stack_pop(s); // pop i
-        stack_pop(s); // pop <
-        stack_push(s, non_term, NO_TOKEN); // push E
-        return;
+    if(prec_stack_top_symbol(s) == id_identifier){
+        // operand carries its token and possibly an already built subtree
+        prec_stack_push_node(s_postfix, id_identifier, prec_stack_top_token(s), prec_stack_top_node(s));
+        prec_stack_pop(s); // pop i
+        if(prec_stack_top_symbol(s) != yields_precednece){
+            return false;
+        }
+        prec_stack_pop(s); // pop <
+        prec_stack_push(s, non_term, NO_TOKEN); // push E
+        return true;
     }
     // operator rules
-    if(stack_top_symbol(s) == non_term){
-        stack_pop(s); // pop E
+    if(prec_stack_top_symbol(s) == non_term){
+        prec_stack_pop(s); // pop E
+        Symbols op = prec_stack_top_symbol(s);
         // operator E --> E
-        if(stack_top_symbol(s) == id_not || stack_top_symbol(s) == id_negative){
-            if(stack_top_symbol(s) == id_not){
-                stack_push(s_postfix, id_not, stack_top_token(s)); // push !E on derivation tree
-            }else if(stack_top_symbol(s) == id_negative){
-                stack_push(s_postfix, id_negative, stack_top_token(s)); // push -E on derivation tree
+        if(op == id_not || op == id_negative){
+            prec_stack_push(s_postfix, op, prec_stack_top_token(s)); // push !E / -E on derivation stack
+            prec_stack_pop(s); // pop ! / -
+            if(prec_stack_top_symbol(s) != yields_precednece){
+                return false;
             }
-            stack_pop(s); // pop ! / -
-            stack_pop(s); // pop <
-            stack_push(s, non_term, NO_TOKEN); // push E
-            return;
-        }    
-        // E operator E --> E 
-        if(is_oprator(stack_top_symbol(s))){
-            stack_push(s_postfix, stack_top_symbol(s), stack_top_token(s));
-            stack_pop(s); // pop opertor
-            stack_pop(s); // pop E
-            stack_pop(s); // pop <
-            stack_push(s, non_term, NO_TOKEN); // push E
-            return;
-        } else{
-        // call error function
-        return;
+            prec_stack_pop(s); // pop <
+            prec_stack_push(s, non_term, NO_TOKEN); // push E
+            return true;
         }
-    } 
+        // E operator E --> E   (also E . E)
+        if(is_oprator(op)){
+            prec_stack_push(s_postfix, op, prec_stack_top_token(s));
+            prec_stack_pop(s); // pop operator
+            if(prec_stack_top_symbol(s) != non_term){
+                return false;
+            }
+            prec_stack_pop(s); // pop E
+            if(prec_stack_top_symbol(s) != yields_precednece){
+                return false;
+            }
+            prec_stack_pop(s); // pop <
+            prec_stack_push(s, non_term, NO_TOKEN); // push E
+            return true;
+        }
+        return false;
+    }
     // (E)
-    if(stack_top_symbol(s) == id_right_bracket){
-        stack_pop(s); // pop )
-        stack_pop(s); // pop E
-        stack_pop(s); // pop (
-        stack_pop(s); // pop <
-        stack_push(s, non_term, NO_TOKEN); // push E on top
-        return;
+    if(prec_stack_top_symbol(s) == id_right_bracket){
+        prec_stack_pop(s); // pop )
+        if(prec_stack_top_symbol(s) != non_term){
+            return false;
+        }
+        prec_stack_pop(s); // pop E
+        if(prec_stack_top_symbol(s) != id_left_bracket){
+            return false;
+        }
+        prec_stack_pop(s); // pop (
+        if(prec_stack_top_symbol(s) != yields_precednece){
+            return false;
+        }
+        prec_stack_pop(s); // pop <
+        prec_stack_push(s, non_term, NO_TOKEN); // push E on top
+        return true;
     }
-    // else Error
-    }
+    // no rule can be applied
+    return false;
+}
 
 void precedence_init(stack *s){
-    stack_init(s);
-    stack_push(s, id_dollar, NO_TOKEN);
+    prec_stack_init(s);
+    prec_stack_push(s, id_dollar, NO_TOKEN);
 }
 
 void s_postfix_init(stack *s_postfix){
-    stack_init(s_postfix);
+    prec_stack_init(s_postfix);
 }
 
-static void precedence_insert(stack *s, stack *s_postfix, Symbols precedence_sign){
-    // if precedence is '<'
-    if(precedence_sign == yields_precednece){
-        // if there is non_term (E) on top of the stack, '<' have to go under that
-        if(stack_top_symbol(s) == non_term){
-            stack_pop(s);
-            stack_push(s, precedence_sign, NO_TOKEN);
-            stack_push(s, non_term, NO_TOKEN);
-        } else{
-            // if there is no non_term push '<'
-            stack_push(s, precedence_sign, NO_TOKEN);
+// pushes '<' right after the first terminal (under E if E is on top)
+static void precedence_insert(stack *s){
+    if(prec_stack_top_symbol(s) == non_term){
+        prec_stack_pop(s);
+        prec_stack_push(s, yields_precednece, NO_TOKEN);
+        prec_stack_push(s, non_term, NO_TOKEN);
+    } else{
+        prec_stack_push(s, yields_precednece, NO_TOKEN);
+    }
+}
+
+// true if there is an operand on the top of the stack (i, ')' or E)
+static bool after_operand(stack *s){
+    Symbols top = prec_stack_top_symbol(s);
+    return top == id_identifier || top == id_right_bracket || top == non_term;
+}
+
+// does all reductions for new_symbol and shifts it onto the stack
+// on error pushes id_error onto the stack, then all following tokens are ignored
+static void precedence_process(stack *s, stack *s_postfix, Symbols new_symbol, token_t token, ast_t *node){
+    Symbols precedence = get_precedence(s, new_symbol);
+
+    // reduce while precedence is '>'
+    while(precedence == takes_precednece){
+        if(!process_expression(s, s_postfix)){
+            prec_stack_push(s, id_error, token); // no rule can be applied
+            return;
         }
-    // if precedence is '>' process expression
-    }else if(precedence_sign == takes_precednece){
-        process_expression(s, s_postfix);
+        precedence = get_precedence(s, new_symbol);
+    }
+
+    if(precedence == yields_precednece){
+        // push '<' after first term, then new_symbol
+        precedence_insert(s);
+        prec_stack_push_node(s, new_symbol, token, node);
+    } else if(precedence == equal_precedence){
+        // '=' only push new_symbol not '=' symbol
+        prec_stack_push_node(s, new_symbol, token, node);
+    } else if(precedence == id_dollar){
+        // comparing $ and $ expression is processed
+    } else{
+        prec_stack_push(s, id_error, token); // empty cell in precedence table
     }
 }
 
 // get new symbol from parser, get precedence and process it with rule if needed
 void precedence_push(stack *s, stack *s_postfix, token_t token){
+    // there already was an error in this expression
+    if(prec_stack_top_symbol(s) == id_error){
+        return;
+    }
+
     Symbols new_symbol = token_to_symbol(token);
-    // '-' is unary if before it is operand (i, ')' or E) 
-    if(new_symbol == id_minus){
-        Symbols top = stack_top_symbol(s);
-        if(top != id_identifier && top != id_right_bracket && top != non_term){
-            new_symbol = id_negative;
-        }
+    if(new_symbol == id_error){
+        prec_stack_push(s, id_error, token); // token can not be part of an expression
+        return;
     }
-    Symbols precedence = get_precedence(s, new_symbol);
-    
-    // reduce while theres a '>' sign on top of stack
-    while(precedence == takes_precednece){
-        precedence_insert(s, s_postfix, takes_precednece);   // calls for one reduction (one rule will be applied)
-        precedence = get_precedence(s, new_symbol);
+
+    // '-' is unary if before it is not operand (i, ')' or E)
+    if(new_symbol == id_minus && !after_operand(s)){
+        new_symbol = id_negative;
     }
-    // push '<' after first term
-    if(precedence == yields_precednece){
-        precedence_insert(s, s_postfix, yields_precednece);
-        // push new_symbol after '<'
-        stack_push(s, new_symbol, token);
-    } else if(precedence == equal_precedence){
-        // '=' only push new_symbol not '=' symbol
-        stack_push(s, new_symbol, token);
-    } else if(precedence == id_dollar){
-        // comparing $ and $ expression is processed
+
+    // () is unit literal: '(' is replaced by operand, '<' under it stays
+    if(new_symbol == id_right_bracket && prec_stack_top_symbol(s) == id_left_bracket){
+        token_t unit = prec_stack_top_token(s); // token '(' marks unit literal
+        prec_stack_pop(s);
+        prec_stack_push(s, id_identifier, unit);
+        return;
     }
+
+    precedence_process(s, s_postfix, new_symbol, token, NULL);
 }
 
-ast_t *expr_to_sem_tree(stack *s_postfix){
-    ast_t *expr_tree;
-    
-    if(s_postfix->top != NULL){
-        if(is_oprator(s_postfix->top->symbol)){
-            // unar operator
-            if(s_postfix->top->symbol == id_not || s_postfix->top->symbol == id_negative){
-                // fill up unary AST
-                ast_t *unop = ast_new(AST_UNOP);
-                unop->name = NULL;
-                unop->as.unop.op = s_postfix->top->token.name;
+// pushes already built subtree (function call, method call, if expression) as an operand
+void precedence_push_node(stack *s, stack *s_postfix, ast_t *node){
+    if(prec_stack_top_symbol(s) == id_error){
+        return;
+    }
+    if(node == NULL || after_operand(s)){
+        prec_stack_push(s, id_error, NO_TOKEN); // operand right after operand
+        return;
+    }
+    precedence_process(s, s_postfix, id_identifier, NO_TOKEN, node);
+}
 
-                // pop operator form stack
-                stack_pop(s_postfix);
-
-                // recursive call for its operand
-                unop->as.unop.operand = expr_to_sem_tree(s_postfix);
-                return unop;
-            } else{
-                // binary operator
-                ast_t *binop = ast_new(AST_BINOP);
-                binop->name = NULL;
-                binop->as.binop.op = s_postfix->top->token.name;
-
-                // pop operator form stack
-                stack_pop(s_postfix);
-                
-                // recursive call for its operand (right)
-                binop->as.binop.right = expr_to_sem_tree(s_postfix);
-                // recursive call for its operand (left)
-                binop->as.binop.left = expr_to_sem_tree(s_postfix);
-                return binop;
-            }
-        } else{
-            // terminal / opearnd
-            if(s_postfix->top->token.name == TOK_ID){
-                ast_t *operand_id = ast_new(AST_ID);
-                operand_id->as.literal.value = s_postfix->top->token.value;
-                operand_id->name = s_postfix->top->token.value.s.data;
-
-                // pop operand form stack
-                stack_pop(s_postfix);
-
-                return operand_id;
-            } else{
-                ast_t *operand_lit = ast_new(AST_LITERAL);
-                operand_lit->as.literal.value = s_postfix->top->token.value;
-                operand_lit->name = s_postfix->top->token.value.s.data;
-
-                // pop operand form stack
-                stack_pop(s_postfix);
-
-                return operand_lit;
-            }
+// object . member  ->  AST_MEMBER (x.length) or method call (x.plus(12))
+//
+// Method call x.plus(12) is stored as AST_CALL "plus" whose FIRST argument is the receiver
+// wrapped in AST_MEMBER with name == NULL:
+//     AST_CALL name="plus"
+//       args: AST_MEMBER(name=NULL, object=x) -> 12
+// AST_MEMBER without name never appears anywhere else, so plus(x, 12) and x.plus(12) differ.
+static ast_t *make_member(ast_t *object, ast_t *member){
+    if(member->kind == AST_ID){
+        ast_t *member_node = ast_new(AST_MEMBER);
+        member_node->name = member->name; // name is taken over
+        member_node->as.member.object = object;
+        free(member);
+        return member_node;
+    }
+    if(member->kind == AST_CALL){
+        ast_t *first = member->as.call.args;
+        if(first != NULL && first->kind == AST_MEMBER && first->name == NULL){
+            return NULL; // call already has receiver
         }
+        ast_t *receiver = ast_new(AST_MEMBER);
+        receiver->name = NULL;                  // NULL name = receiver of method call
+        receiver->as.member.object = object;
+        receiver->next = first;                 // receiver first, then original arguments
+        member->as.call.args = receiver;
+        return member;
+    }
+    return NULL; // after '.' there is no name or call
+}
+
+// recursively builds AST from postfix stack (top of the stack is the root)
+static ast_t *expr_to_sem_tree(stack *s_postfix){
+    if(s_postfix->top == NULL){
+        return NULL;
     }
 
-    return NULL;
+    Symbols symbol = s_postfix->top->symbol;
+    token_t token = s_postfix->top->token;
+
+    // unary operator
+    if(symbol == id_not || symbol == id_negative){
+        prec_stack_pop(s_postfix); // pop operator
+
+        ast_t *operand = expr_to_sem_tree(s_postfix);
+        if(operand == NULL){
+            return NULL;
+        }
+        ast_t *unop = ast_new(AST_UNOP);
+        unop->as.unop.op = token.name; // TOK_NOT / TOK_MINUS
+        unop->as.unop.operand = operand;
+        return unop;
+    }
+
+    // binary operator
+    if(is_oprator(symbol)){
+        prec_stack_pop(s_postfix); // pop operator
+
+        ast_t *right = expr_to_sem_tree(s_postfix); // right operand
+        ast_t *left = expr_to_sem_tree(s_postfix);  // left operand
+        if(right == NULL || left == NULL){
+            return NULL;
+        }
+        // E . E is member or method call
+        if(token.name == TOK_DOT){
+            return make_member(left, right);
+        }
+        ast_t *binop = ast_new(AST_BINOP);
+        binop->as.binop.op = token.name;
+        binop->as.binop.left = left;
+        binop->as.binop.right = right;
+        return binop;
+    }
+
+    // operand
+    ast_t *ready = s_postfix->top->node;
+    prec_stack_pop(s_postfix); // pop operand
+
+    // already built subtree from parser (function call, if expression)
+    if(ready != NULL){
+        return ready;
+    }
+    // identifier
+    if(token.name == TOK_ID){
+        ast_t *operand_id = ast_new(AST_ID);
+        operand_id->name = copy_string(token.value.s.data);
+        return operand_id;
+    }
+    // literal (name stays NULL)
+    ast_t *operand_lit = ast_new(AST_LITERAL);
+    if(token.name == TOK_L_PARENTH){
+        // unit ()
+        // TO DO: operand_lit->type = Unit
+    } else if(token.name == TOK_STRING_LIT){
+        operand_lit->as.literal.value.s = token.value.s;
+        operand_lit->as.literal.value.s.data = copy_string(token.value.s.data);
+        // TO DO: operand_lit->type = String
+    } else{
+        operand_lit->as.literal.value = token.value; // TOK_INT_LIT .i, TOK_DOUBLE_LIT .d, TOK_BOOL
+        // TO DO: operand_lit->type = Int / Double / Boolean
+    }
+    return operand_lit;
 }
 
 ast_t *end_of_exp(stack *s, stack *s_postfix){
@@ -279,20 +404,20 @@ ast_t *end_of_exp(stack *s, stack *s_postfix){
 
     precedence_push(s, s_postfix, end);
 
-     // po uspesnom spracovani je na zasobniku presne: $ E
+    // after processed expresion stack shlud look like this: $ E
     stack_el *top = s->top;
     if(top == NULL || top->symbol != non_term){
-        return NULL;    // na vrchole nie je E -> vyraz nebol zredukovany
+        return NULL;    // E is not on the top
     }
     stack_el *below = top->next;
     if(below == NULL || below->symbol != id_dollar || below->next != NULL){
-        return NULL;    // pod E nie je samotny $ -> na zasobniku zostalo nieco navyse
+        return NULL;    // $ is not right below E
     }
 
     ast_t *tree = expr_to_sem_tree(s_postfix);
 
-    // cely postfix musel byt spotrebovany, inak bol vyraz chybny
-    if(tree == NULL || !stack_is_empty(s_postfix)){
+    // postfix stack have to be empty ater expr_to_sem_tree(s_postfix)
+    if(tree == NULL || !prec_stack_is_empty(s_postfix)){
         return NULL;
     }
     return tree;
