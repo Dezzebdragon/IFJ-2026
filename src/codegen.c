@@ -47,9 +47,12 @@ void find_declarations(ast_t *node) {
 void generate_node(ast_t *node) {
     ast_t *list_item;
     static unsigned if_count = 0;
-    unsigned if_loc;
     static unsigned while_count = 0;
-    unsigned while_loc;
+
+    if(node == NULL) {
+        fprintf(stderr, "ERR: generating NULL node\n");
+        return;
+    }
 
     switch(node->kind) {
         case AST_PROGRAM:
@@ -87,7 +90,7 @@ void generate_node(ast_t *node) {
             break;
 
         case AST_PARAM:
-            fprintf(stderr, "WARNING: AST_PARAM should be handled elsewhere\n");
+            fprintf(stderr, "ERR: AST_PARAM should be handled elsewhere\n");
             break;
 
         case AST_BLOCK:
@@ -110,19 +113,41 @@ void generate_node(ast_t *node) {
             break;
 
         case AST_IF:
-            if_loc = if_count;
+            unsigned if_loc = if_count;
             if_count++;
-            generate_node(node->as.if_node.cond);
-            printf("PUSHS %a\n", false);
-            printf("JUMPIFEQS ELSE$%d\n", if_loc);
-            if(node->as.if_node.then_node)
+            if(node->as.if_node.else_node == NULL) {
+                generate_node(node->as.if_node.cond);
+                printf("PUSHS %a\n", false); // muze vyhodnocovat i int jak v c?
+                printf("JUMPIFEQS ENDIF$%d\n", if_loc);
                 generate_node(node->as.if_node.then_node);
-            printf("JMUP ENDIF$%d\n", if_loc);
-            printf("LABEL ELSE$%d\n", if_loc);
-            if(node->as.if_node.else_node)
+                printf("LABEL ENDIF$%d\n", if_loc);
+            }
+            else {
+                generate_node(node->as.if_node.cond);
+                printf("PUSHS %a\n", false);
+                printf("JUMPIFEQS ELSE$%d\n", if_loc);
+                generate_node(node->as.if_node.then_node);
+                printf("JMUP ENDIF$%d\n", if_loc);
+                printf("LABEL ELSE$%d\n", if_loc);
                 generate_node(node->as.if_node.else_node);
-            printf("LABEL ENDIF$%d\n", if_loc);
-            
+                printf("LABEL ENDIF$%d\n", if_loc);
+            }
+            break;
+
+        case AST_WHILE:
+            unsigned while_loc = while_count;
+            while_count++;
+            generate_node(node->as.loop.cond);
+            printf("PUSHS %a\n", false);
+            printf("JUMPIFEQS ENDWHILE$%d\n", while_loc);
+            printf("LABEL WHILE$%d\n", while_loc);
+            generate_node(node->as.loop.body);
+            generate_node(node->as.loop.cond);
+            printf("PUSHS %a\n", true);
+            printf("JUMPIFEQS WHILE$%d\n", while_loc);
+            printf("LABEL ENDWHILE$%d\n", while_loc);
+            break;
+
         case AST_VAL: // declarations handled at the beginning of function
         case AST_VAR:
         case AST_ASSIGN:
@@ -154,7 +179,7 @@ void generate_node(ast_t *node) {
                     printf("NOTS\n");
                     break;
                 default:
-                    fprintf(stderr, "WARNING: UnOp not yet supported");
+                    fprintf(stderr, "WARNING: UnOp %d not yet supported", node->as.unop.op);
                     break;
             }
             break;
@@ -223,7 +248,7 @@ void generate_node(ast_t *node) {
                 printf("ORS\n");
                 break;
             default:
-                fprintf(stderr, "WARNING: BinOp not yet supported");
+                fprintf(stderr, "WARNING: BinOp %d not yet supported", node->as.binop.op);
                 break;
             }
             
