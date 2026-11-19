@@ -1,0 +1,39 @@
+PROGRAM
+  FUNC_DEF main : Unit
+    BLOCK : Unit
+      VAL a : Int
+        BINOP + : Int
+          LITERAL 1 : Int
+          LITERAL 2 : Int
+      VAL b : Double
+        BINOP * : Double
+          INT_TO_DOUBLE : Double
+            LITERAL 1 : Int
+          LITERAL 2.5 : Double
+      VAL c : Double
+        BINOP / : Double
+          LITERAL 7 : Double
+          INT_TO_DOUBLE : Double
+            LITERAL 2 : Int
+      VAL d : Int
+        BINOP / : Int
+          LITERAL 7 : Int
+          LITERAL 2 : Int
+      VAL e : Double
+        BINOP - : Double
+          INT_TO_DOUBLE : Double
+            LITERAL 3 : Int
+          BINOP * : Double
+            LITERAL 1.5 : Double
+            INT_TO_DOUBLE : Double
+              LITERAL 2 : Int
+      VAL f : Int
+        UNOP - : Int
+          ID a : Int
+      VAL g : Double
+        UNOP - : Double
+          LITERAL 1.5 : Double
+      VAL s : String
+        BINOP + : String
+          LITERAL "ab" : String
+          LITERAL "cd" : String

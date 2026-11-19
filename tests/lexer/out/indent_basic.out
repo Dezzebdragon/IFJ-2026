@@ -1,0 +1,28 @@
+KEYWORD def
+ID f
+(
+ID n
+:
+KEYWORD Int
+)
+:
+KEYWORD Int
+=
+EOL
+INDENT
+KEYWORD val
+ID x
+=
+ID n
+EOL
+ID x
+EOL
+DEDENT
+KEYWORD def
+ID g
+(
+)
+=
+INT 1
+EOL
+EOF

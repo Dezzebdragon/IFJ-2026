@@ -1,0 +1,21 @@
+PROGRAM
+  FUNC_DEF f : Double
+    PARAM v : Int
+    BLOCK : Double
+      MATCH : Double
+        ID v : Int
+        CASE
+          CASE_LITERAL 0 : Int
+          INT_TO_DOUBLE : Double
+            LITERAL 1 : Int
+        CASE
+          CASE_LITERAL 1 : Int
+          LITERAL 2.5 : Double
+        CASE
+          CASE_SINK
+          INT_TO_DOUBLE : Double
+            LITERAL 3 : Int
+  FUNC_DEF main : Unit
+    BLOCK : Unit
+      VAL ok : Int
+        LITERAL 0 : Int

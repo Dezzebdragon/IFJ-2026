@@ -1,0 +1,13 @@
+PROGRAM
+  FUNC_DEF add: Int
+    param: PARAM x: Int
+    param: PARAM y: Int
+    body: BINOP +
+      left: ID x
+      right: ID y
+  FUNC_DEF main: Unit @main
+    body: BLOCK
+      VAL r
+        value: CALL add
+          arg: LITERAL INT 1
+          arg: LITERAL INT 2

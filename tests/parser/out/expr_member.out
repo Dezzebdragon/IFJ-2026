@@ -1,0 +1,18 @@
+PROGRAM
+  CLASS_DEF Point
+    param: PARAM x: Int
+    param: PARAM y: Int
+  FUNC_DEF main: Unit @main
+    body: BLOCK
+      VAL p
+        value: CALL Point
+          arg: LITERAL INT 1
+          arg: LITERAL INT 2
+      VAL s
+        value: BINOP +
+          left: MEMBER x
+            object: ID p
+          right: BINOP *
+            left: MEMBER y
+              object: ID p
+            right: LITERAL INT 2

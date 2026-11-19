@@ -1,0 +1,22 @@
+PROGRAM
+  FUNC_DEF main: Unit @main
+    body: BLOCK
+      VAL a
+        value: LITERAL INT 1
+      FOR i to
+        from: LITERAL INT 1
+        to: LITERAL INT 10
+        by: LITERAL INT 2
+        body: BLOCK
+          CALL print
+            arg: ID i
+      FOR j to
+        from: BINOP +
+          left: ID a
+          right: LITERAL INT 1
+        to: BINOP *
+          left: ID a
+          right: LITERAL INT 2
+        body: BLOCK
+          CALL print
+            arg: ID j

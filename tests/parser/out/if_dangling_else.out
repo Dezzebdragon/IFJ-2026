@@ -1,0 +1,42 @@
+PROGRAM
+  FUNC_DEF main: Unit @main
+    body: BLOCK
+      VAL a
+        value: LITERAL INT 1
+      IF
+        cond: BINOP <
+          left: ID a
+          right: LITERAL INT 1
+        then: IF
+          cond: BINOP <
+            left: ID a
+            right: LITERAL INT 2
+          then: CALL print
+            arg: LITERAL INT 1
+      IF
+        cond: BINOP <
+          left: ID a
+          right: LITERAL INT 3
+        then: IF
+          cond: BINOP <
+            left: ID a
+            right: LITERAL INT 4
+          then: CALL print
+            arg: LITERAL INT 2
+          else: CALL print
+            arg: LITERAL INT 3
+      IF
+        cond: BINOP <
+          left: ID a
+          right: LITERAL INT 5
+        then: IF
+          cond: BINOP <
+            left: ID a
+            right: LITERAL INT 6
+          then: CALL print
+            arg: LITERAL INT 4
+          else: CALL print
+            arg: LITERAL INT 5
+        else: BLOCK
+          CALL print
+            arg: LITERAL INT 6

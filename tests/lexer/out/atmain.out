@@ -1,0 +1,27 @@
+@main
+KEYWORD def
+ID run
+(
+)
+:
+KEYWORD Unit
+=
+EOL
+INDENT
+(
+)
+EOL
+DEDENT
+@main
+EOL
+KEYWORD def
+ID run2
+(
+)
+:
+KEYWORD Unit
+=
+(
+)
+EOL
+EOF

@@ -1,0 +1,20 @@
+PROGRAM
+  FUNC_DEF main: Unit @main
+    body: BLOCK
+      VAL a
+        value: LITERAL INT 1
+      VAL r
+        value: MATCH
+          value: ID a
+          case: CASE
+            pattern: CASE_LITERAL INT -1
+            body: LITERAL INT 10
+          case: CASE
+            pattern: CASE_LITERAL INT 2
+            body: LITERAL INT 20
+          case: CASE
+            pattern: CASE_SINK
+            body: BLOCK
+              CALL print
+                arg: ID a
+              LITERAL INT 30

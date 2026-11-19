@@ -1,0 +1,18 @@
+PROGRAM
+  FUNC_DEF f : Int | String
+    PARAM a : Int
+    BLOCK : Int | String
+      IF : Int | String
+        BINOP < : Boolean
+          ID a : Int
+          LITERAL 0 : Int
+        BLOCK : Int | String
+          RETURN : Int | String
+            LITERAL "neg" : String
+        BLOCK : Int | String
+          RETURN : Int | String
+            ID a : Int
+  FUNC_DEF main : Unit
+    BLOCK : Unit
+      VAL ok : Int
+        LITERAL 0 : Int

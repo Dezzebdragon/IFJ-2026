@@ -1,0 +1,15 @@
+PROGRAM
+  TYPE_DEF Shape = Circle | Square
+  CLASS_DEF Circle
+    param: PARAM r: Double
+  CLASS_DEF Square
+    param: PARAM a: Double
+  FUNC_DEF f: Unit
+    param: PARAM s: Circle | Square
+    body: BLOCK
+      RETURN
+        value: NULL
+  FUNC_DEF main: Unit @main
+    body: BLOCK
+      RETURN
+        value: NULL

@@ -1,0 +1,11 @@
+KEYWORD def
+ID f
+(
+)
+=
+EOL
+INDENT
+INT 1
+EOL
+DEDENT
+EOF

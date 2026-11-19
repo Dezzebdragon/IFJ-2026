@@ -1,0 +1,29 @@
+PROGRAM
+  CLASS_DEF P : P
+    PARAM x : Int
+    PARAM y : Double
+  FUNC_DEF f : Double
+    PARAM p : P | Int
+    BLOCK : Double
+      MATCH : Double
+        ID p : P | Int
+        CASE
+          CASE_CLASS P
+            ID a : Int
+            ID b : Double
+          BINOP + : Double
+            ID b : Double
+            INT_TO_DOUBLE : Double
+              ID a : Int
+        CASE
+          CASE_TYPED n : Int
+          INT_TO_DOUBLE : Double
+            ID n : Int
+        CASE
+          CASE_SINK
+          INT_TO_DOUBLE : Double
+            LITERAL 0 : Int
+  FUNC_DEF main : Unit
+    BLOCK : Unit
+      VAL ok : Int
+        LITERAL 0 : Int

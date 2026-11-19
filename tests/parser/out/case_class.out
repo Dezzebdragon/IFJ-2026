@@ -1,0 +1,5 @@
+PROGRAM
+  CLASS_DEF Point
+    param: PARAM x: Int
+    param: PARAM y: Int
+  CLASS_DEF Empty

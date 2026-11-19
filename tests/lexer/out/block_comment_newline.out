@@ -1,0 +1,17 @@
+ID a
+EOL
+ID b
+EOL
+KEYWORD def
+ID f
+(
+)
+=
+EOL
+INDENT
+ID c
+EOL
+ID d
+EOL
+DEDENT
+EOF

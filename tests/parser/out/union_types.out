@@ -1,0 +1,17 @@
+PROGRAM
+  CLASS_DEF Point
+    param: PARAM x: Int
+    param: PARAM y: Int
+  FUNC_DEF f: Int | Unit
+    param: PARAM x: Int | String
+    param: PARAM p: Point
+    body: BLOCK
+      RETURN
+        value: LITERAL INT 1
+  FUNC_DEF main: Unit @main
+    body: BLOCK
+      CALL f
+        arg: LITERAL INT 1
+        arg: CALL Point
+          arg: LITERAL INT 1
+          arg: LITERAL INT 2

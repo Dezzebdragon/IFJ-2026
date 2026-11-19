@@ -1,0 +1,19 @@
+PROGRAM
+  FUNC_DEF f : String
+    PARAM v : Double
+    BLOCK : String
+      MATCH : String
+        ID v : Double
+        CASE
+          CASE_LITERAL 0 : Int
+          LITERAL "zero" : String
+        CASE
+          CASE_LITERAL -1.5 : Double
+          LITERAL "minus" : String
+        CASE
+          CASE_SINK
+          LITERAL "other" : String
+  FUNC_DEF main : Unit
+    BLOCK : Unit
+      VAL ok : Int
+        LITERAL 0 : Int

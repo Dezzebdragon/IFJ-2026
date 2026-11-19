@@ -1,0 +1,27 @@
+KEYWORD def
+ID f
+(
+)
+:
+KEYWORD Unit
+=
+EOL
+INDENT
+ID a
+=
+INT 1
+EOL
+ID b
+=
+INT 2
+EOL
+ID c
+=
+INT 3
+EOL
+ID d
+=
+INT 4
+EOL
+DEDENT
+EOF

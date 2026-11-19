@@ -1,0 +1,15 @@
+PROGRAM
+  FUNC_DEF f : Unit
+    PARAM a : Int
+    BLOCK : Unit
+      IF : Unit
+        BINOP < : Boolean
+          ID a : Int
+          LITERAL 0 : Int
+        BLOCK : Unit
+          RETURN : Unit
+        BLOCK : Unit
+          RETURN : Unit
+  FUNC_DEF main : Unit
+    BLOCK : Unit
+      RETURN : Unit

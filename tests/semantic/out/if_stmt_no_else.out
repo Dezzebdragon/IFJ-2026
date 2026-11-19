@@ -1,0 +1,12 @@
+PROGRAM
+  FUNC_DEF main : Unit
+    BLOCK : Unit
+      VAR a : Int
+        LITERAL 1 : Int
+      IF : Unit
+        BINOP < : Boolean
+          ID a : Int
+          LITERAL 0 : Int
+        BLOCK : Unit
+          ASSIGN a : Int
+            LITERAL 0 : Int

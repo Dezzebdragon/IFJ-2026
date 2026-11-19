@@ -1,0 +1,5 @@
+PROGRAM
+  FUNC_DEF f: Unit
+    body: BLOCK
+      RETURN
+        value: NULL

@@ -1,0 +1,11 @@
+PROGRAM
+  FUNC_DEF f : Double
+    PARAM d : Double
+    BLOCK : Double
+      ID d : Double
+  FUNC_DEF main : Unit
+    BLOCK : Unit
+      VAL r : Double
+        CALL f : Double
+          INT_TO_DOUBLE : Double
+            LITERAL 1 : Int

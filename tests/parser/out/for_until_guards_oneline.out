@@ -1,0 +1,17 @@
+PROGRAM
+  FUNC_DEF main: Unit @main
+    body: BLOCK
+      VAL a
+        value: LITERAL INT 1
+      FOR i until
+        from: LITERAL INT 0
+        to: ID a
+        guard: BINOP !=
+          left: ID i
+          right: LITERAL INT 3
+        guard: BINOP <
+          left: ID i
+          right: LITERAL INT 8
+        body: BLOCK
+          CALL print
+            arg: ID i

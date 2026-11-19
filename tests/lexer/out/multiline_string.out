@@ -1,0 +1,16 @@
+KEYWORD val
+ID x
+=
+STRING "A\n  hoj s\\nvete\n   "
+EOL
+KEYWORD val
+ID y
+=
+STRING "a\"b\"\"c"
+EOL
+KEYWORD val
+ID z
+=
+STRING ""
+EOL
+EOF

@@ -1,0 +1,14 @@
+PROGRAM
+  FUNC_DEF main: Unit @main
+    body: BLOCK
+      VAL a
+        value: LITERAL INT 1
+      VAL b
+        value: IF (value)
+          cond: BINOP <
+            left: ID a
+            right: LITERAL INT 0
+          then: BINOP -
+            left: LITERAL INT 0
+            right: ID a
+          else: ID a

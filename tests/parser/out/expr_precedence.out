@@ -1,0 +1,15 @@
+PROGRAM
+  FUNC_DEF main: Unit @main
+    body: BLOCK
+      VAL a
+        value: BINOP +
+          left: LITERAL INT 1
+          right: BINOP *
+            left: LITERAL INT 2
+            right: LITERAL INT 3
+      VAL b
+        value: BINOP *
+          left: BINOP +
+            left: LITERAL INT 1
+            right: LITERAL INT 2
+          right: LITERAL INT 3

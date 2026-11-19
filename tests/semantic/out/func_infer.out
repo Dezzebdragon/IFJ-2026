@@ -1,0 +1,29 @@
+PROGRAM
+  FUNC_DEF f : Double
+    PARAM a : Int
+    PARAM b : Double
+    BLOCK : Double
+      VAL x : Double
+        BINOP + : Double
+          INT_TO_DOUBLE : Double
+            ID a : Int
+          ID b : Double
+      BINOP * : Double
+        ID x : Double
+        INT_TO_DOUBLE : Double
+          LITERAL 2 : Int
+  FUNC_DEF g : String
+    PARAM s : String
+    BLOCK : String
+      BINOP + : String
+        ID s : String
+        LITERAL "!" : String
+  FUNC_DEF h : Unit
+    PARAM a : Int
+    BLOCK : Unit
+      VAL x : Int
+        ID a : Int
+  FUNC_DEF main : Unit
+    BLOCK : Unit
+      VAL ok : Int
+        LITERAL 0 : Int

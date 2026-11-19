@@ -1,0 +1,10 @@
+PROGRAM
+  FUNC_DEF main: Unit @main
+    body: BLOCK
+      VAL a
+        value: LITERAL INT 1
+      ID a
+      BINOP +
+        left: LITERAL INT 1
+        right: ID a
+      ID a
