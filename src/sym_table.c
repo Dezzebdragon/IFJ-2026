@@ -92,3 +92,24 @@ bool sym_check_global(tstack *s){
     }
     return tree_all_known(e->stack_elem_data);
 }
+
+tdata* sym_search_until(tstack *s, char *k, int until){
+    if(s == NULL){
+        return NULL;
+    }
+
+    //depth of top block
+    int level = stack_depth(s);
+    tstackelem *current_stack_elem = s->topElem;
+
+    //only blocks above until
+    while(current_stack_elem != NULL && level > until){
+        tdata *current_data = sym_tree_search(current_stack_elem->stack_elem_data, k);
+        if(current_data != NULL){
+            return current_data;
+        }
+        current_stack_elem = current_stack_elem->nextElem;
+        level--;
+    }
+    return NULL;
+}
