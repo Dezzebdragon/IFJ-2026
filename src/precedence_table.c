@@ -1,11 +1,14 @@
 /*
-Project: IFJ/IAL interpret
-Author: Igor Lettrich xlettri00
+Project: Implementace překladače imperativního jazyka IFJ26.
+Varianta: vv-BVS
+Author: Igor Lettrich (xlettri00)
 */
 
 #include "precedence_table.h"
-#include "parser.h"
-/*
+ #include "error.h"
+ #include <stdlib.h>
+
+ /*
  Precedence table
 */
 

@@ -1,6 +1,13 @@
+/*
+Project: Implementace překladače imperativního jazyka IFJ26.
+Varianta: vv-BVS
+Author: Igor Lettrich (xlettri00)
+*/
 #ifndef SYM_TREE_H
 #define SYM_TREE_H
+
 #include "sym_type.h"
+#include <stddef.h>
 
 /**
  * @brief One parameter of function

@@ -1,5 +1,13 @@
-#include "sym_table.h"
+/*
+Project: Implementace překladače imperativního jazyka IFJ26.
+Varianta: vv-BVS
+Author: Igor Lettrich (xlettri00)
+*/
 
+#include "sym_table.h"
+#include <stdio.h> 
+#include <stdlib.h>
+#include <string.h>
 
 void sym_init(tstack *s){
     stack_init(s);

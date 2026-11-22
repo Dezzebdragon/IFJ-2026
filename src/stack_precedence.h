@@ -1,9 +1,16 @@
+/*
+Project: Implementace překladače imperativního jazyka IFJ26.
+Varianta: vv-BVS
+Author: Igor Lettrich (xlettri00)
+*/
+
 #ifndef PRECEDENCE_STACK_H
 #define PRECEDENCE_STACK_H
 
 #include "lexer.h"
 #include "ast.h"
 #include <stdbool.h>
+
 // stack 
 typedef enum {
     id_not = 0,
@@ -50,7 +57,6 @@ typedef struct  Stack
     stack_el *top;
 } stack;
  
-
 void prec_stack_init(stack *s);
 
 void prec_stack_dispose(stack *s);

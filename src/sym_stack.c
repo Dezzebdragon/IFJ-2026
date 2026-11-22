@@ -1,6 +1,12 @@
-#include <stdlib.h>
-#include <stdio.h>
+/*
+Project: Implementace překladače imperativního jazyka IFJ26.
+Varianta: vv-BVS
+Author: Igor Lettrich (xlettri00)
+*/
+
 #include "sym_stack.h"
+#include <stdio.h> 
+#include <stdlib.h>
 
 // Stack
 static bool stack_is_empty(tstack *s){

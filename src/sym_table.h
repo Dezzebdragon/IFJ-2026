@@ -1,8 +1,12 @@
+/*
+Project: Implementace překladače imperativního jazyka IFJ26.
+Varianta: vv-BVS
+Author: Igor Lettrich (xlettri00)
+*/
 #ifndef SYM_TABLE_H
 #define SYM_TABLE_H
-#include "sym_stack.h"
-// Symtable data type
 
+#include "sym_stack.h"
 
 /**
  * @brief Initializes a new symbol table.

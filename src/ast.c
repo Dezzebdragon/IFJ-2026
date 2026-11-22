@@ -4,11 +4,10 @@ Varianta: vv-BVS
 Author: Daniel Christopher Vuckan (xvuckad00)
 */
 #include "ast.h"
-#include "parser.h"
+#include "error.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
 
 void ast_init(ast_t *root){
     if (root == NULL){
@@ -179,6 +178,16 @@ void ast_dispose(ast_t *root){
     type_free(root->type);
 }
 
+/*
+AI
+model: claude 5.5
+mode: plan-mode
+prompt:
+create a function ast_print(ast_t *node) to print ast tree that will be used in debugging
+the function will print given node and all its children after it
+comment everything, use snake case naming convention, do not touch anything else  
+*/
+
 //name of node kind
 static const char *kind_name(ast_kind_t kind){
     switch (kind)
@@ -208,6 +217,7 @@ static const char *kind_name(ast_kind_t kind){
     case AST_CASE_TYPED:   return "CASE_TYPED";
     case AST_CASE_CLASS:   return "CASE_CLASS";
     case AST_CASE_SINK:    return "CASE_SINK";
+    case AST_INT_TO_DOUBLE:return "CAONV_TODOUBLE";
     }
     return "?";
 }

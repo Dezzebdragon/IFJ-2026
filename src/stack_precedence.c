@@ -1,9 +1,11 @@
 /*
-Project: IFJ/IAL interpret
-Author: Igor Lettrich xlettri00
+Project: Implementace překladače imperativního jazyka IFJ26.
+Varianta: vv-BVS
+Author: Igor Lettrich (xlettri00)
 */
-#include <stdlib.h>
+
 #include "stack_precedence.h"
+#include <stdlib.h>
 
 void prec_stack_init(stack *s){
     s->top = NULL;

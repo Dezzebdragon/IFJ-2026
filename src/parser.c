@@ -3,12 +3,15 @@ Project: Implementace překladače imperativního jazyka IFJ26.
 Varianta: vv-BVS
 Author: Daniel Christopher Vuckan (xvuckad00)
 */
+
 #include "parser.h"
 #include "semantic.h"
-#include <string.h>
 #include "sym_table.h"
-#include "ast.h"
 #include "precedence_table.h"
+#include <string.h>
+#include <stdio.h> 
+#include  <stdlib.h> 
+#include "error.h"
 
 static token_t peek_token;
 static tstack sym_s;
@@ -960,7 +963,7 @@ ast_t *n_afterid(token_t id){
             exit_error(ERR_UNDEF, "assignment to undefined variable");
         }
 
-      //only var can be assigned, everything else (val, param, function, class...) = err 7
+        //only var can be assigned
         if (d->kind != SYM_VAR)
         {
             exit_error(ERR_CONST, "assignment to immutable variable or parameter");
@@ -2418,7 +2421,7 @@ int main(){
         exit_error(ERR_UNDEF, "missing main function");
     }
 
-    //TODO semantic analysis
+    //semantic analysis, calculates correct return types
     sem_analysis(&prog, &sym_s);
 
     //TODO code gen
