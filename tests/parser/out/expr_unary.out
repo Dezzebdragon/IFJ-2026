@@ -1,0 +1,20 @@
+PROGRAM
+  FUNC_DEF main: Unit @main
+    body: BLOCK
+      VAL a
+        value: UNOP -
+          operand: LITERAL INT 5
+      VAL b
+        value: UNOP -
+          operand: UNOP -
+            operand: ID a
+      VAL c
+        value: BINOP *
+          left: LITERAL INT 2
+          right: UNOP -
+            operand: ID a
+      VAL d
+        value: BINOP +
+          left: UNOP -
+            operand: ID a
+          right: LITERAL INT 1

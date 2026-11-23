@@ -24,11 +24,15 @@ On a syntax / semantic error the parser calls exit_error, which prints the
 message on stderr and exits with the error code (2 = syntax error).
 
 With argument --nodes every node of the tree is additionally printed on
-stderr by ast_print_node (also when the parser exits on error), used by
+stderr by ast_print (also when the parser exits on error), used by
 parser_test.sh to show details of failed tests.
 */
 
-#include "parser.h"
+/* parser.c is included so the driver can initialise its static structures
+   (symtable, precedence stacks); its own main is renamed */
+#define main ifj26_main
+#include "../../src/parser.c"
+#undef main
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -172,6 +176,11 @@ static void print_node(const char *label, ast_t *node, int depth)
         case AST_PROGRAM:
             puts("PROGRAM");
             print_list(NULL, node->as.program.defs, depth + 1);
+            break;
+
+        case AST_INT_TO_DOUBLE:
+            puts("INT_TO_DOUBLE");
+            print_node("operand", node->as.conv.operand, depth + 1);
             break;
 
         case AST_FUNC_DEF:
@@ -324,64 +333,13 @@ static void print_node(const char *label, ast_t *node, int depth)
     }
 }
 
-/* --nodes: every node of the tree printed by ast_print_node (stderr) */
-static void dump_list(ast_t *list);
-
-static void dump_nodes(ast_t *node)
-{
-    if (node == NULL) {
-        return;
-    }
-    ast_print_node(node);
-
-    switch (node->kind) {
-        case AST_PROGRAM:   dump_list(node->as.program.defs); break;
-        case AST_FUNC_DEF:  dump_list(node->as.func.params);
-                            dump_nodes(node->as.func.body); break;
-        case AST_CLASS_DEF: dump_list(node->as.class_def.params); break;
-        case AST_BLOCK:     dump_list(node->as.block.stmts); break;
-        case AST_VAL:
-        case AST_VAR:
-        case AST_ASSIGN:
-        case AST_RETURN:    dump_nodes(node->as.ass.value); break;
-        case AST_WHILE:     dump_nodes(node->as.loop.cond);
-                            dump_nodes(node->as.loop.body); break;
-        case AST_FOR:       dump_nodes(node->as.for_loop.from);
-                            dump_nodes(node->as.for_loop.to);
-                            dump_nodes(node->as.for_loop.step);
-                            dump_list(node->as.for_loop.guards);
-                            dump_nodes(node->as.for_loop.body); break;
-        case AST_IF:        dump_nodes(node->as.if_node.cond);
-                            dump_nodes(node->as.if_node.then_node);
-                            dump_nodes(node->as.if_node.else_node); break;
-        case AST_MATCH:     dump_nodes(node->as.match.value);
-                            dump_list(node->as.match.cases); break;
-        case AST_CASE:      dump_nodes(node->as.case_node.pattern);
-                            dump_nodes(node->as.case_node.guard);
-                            dump_nodes(node->as.case_node.body); break;
-        case AST_BINOP:     dump_nodes(node->as.binop.left);
-                            dump_nodes(node->as.binop.right); break;
-        case AST_UNOP:      dump_nodes(node->as.unop.operand); break;
-        case AST_CALL:      dump_list(node->as.call.args); break;
-        case AST_MEMBER:    dump_nodes(node->as.member.object); break;
-        case AST_CASE_CLASS: dump_list(node->as.class.fields); break;
-        default:            break; // no children
-    }
-}
-
-static void dump_list(ast_t *list)
-{
-    for (ast_t *n = list; n != NULL; n = n->next) {
-        dump_nodes(n);
-    }
-}
-
 /* root is global so the node dump also runs when the parser exits on error */
 static ast_t root;
 
+/* --nodes: whole tree printed by ast_print (stderr) */
 static void dump_at_exit(void)
 {
-    dump_nodes(&root);
+    ast_print(&root);
 }
 
 int main(int argc, char **argv)
@@ -393,6 +351,11 @@ int main(int argc, char **argv)
     if (argc > 1 && strcmp(argv[1], "--nodes") == 0) {
         atexit(dump_at_exit);
     }
+
+    sym_init(&sym_s);
+    precedence_init(&pre_s);
+    s_postfix_init(&pre_p);
+    sym_inject_builtins();
 
     n_prog(&root);
 

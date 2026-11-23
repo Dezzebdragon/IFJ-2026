@@ -8,7 +8,6 @@ typedef enum {
     STATE_EQL,
     STATE_AND,
     STATE_OR,
-    STATE_L_PARENTH,
     STATE_QUOTE,
     STATE_ESCAPE,
     STATE_INSIDE_STRING,
@@ -25,8 +24,9 @@ typedef enum {
     STATE_INSIDE_BLOCK_COMMENT,
     STATE_INSIDE_ID,
     STATE_INSIDE_ATMAIN, // in the middle of reading @main
-    //STATE_BLOCK_COMMENT_SLASH,
-    //STATE_BLOCK_COMMENT_STAR,
+    STATE_BLOCK_COMMENT_SLASH, // '/' inside block comment -- possible nested '/*'
+    STATE_BLOCK_COMMENT_STAR, // '*' inside block comment -- possible '*/'
+    STATE_AFTER_BLOCK_COMMENT, // after multiline block comment -- only whitespace until '\n'
     STATE_ZERO,
     STATE_INT,
     STATE_INT_US,
@@ -36,18 +36,15 @@ typedef enum {
     STATE_EXP_US,
     STATE_EXP_SIGN,
     STATE_DOT,
-    STATE_NEWLINE,
 
 } state_t; // mealy finite state machine
 
 typedef enum {
-    TOK_EOL_IN,  
-    TOK_EOL_SAME,
-    TOK_EOL_OUT,
-    
     TOK_ERROR,
     TOK_EOF,
     TOK_EOL, // '\n'
+    TOK_INDENT,
+    TOK_DEDENT,
     TOK_L_PARENTH, // '('
     TOK_R_PARENTH, // ')'
     TOK_L_BRACKET, // '['
@@ -56,11 +53,11 @@ typedef enum {
     TOK_EQUALS, // '=='
     TOK_COLON, // ':'
     TOK_SEMICOLON, // ';'
+    //TOK_AND_1, // '&'
     TOK_AND, // '&&'
     TOK_OR_1, // '|'
     TOK_OR_2, // '||'
     TOK_STAR, // '*'
-    TOK_UNIT, // '()'
     TOK_LESS, // '<'
     TOK_GREATER, // '>'
     TOK_LESS_EQ, // '<='
@@ -84,6 +81,7 @@ typedef enum {
     TOK_KEYWORD, // "if"
     TOK_INT_LIT, // 123
     TOK_DOUBLE_LIT, // 123e-45
+    
 } tok_name_t;
 
 typedef enum {

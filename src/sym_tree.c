@@ -1,3 +1,9 @@
+/*
+Project: Implementace překladače imperativního jazyka IFJ26.
+Varianta: vv-BVS
+Author: Igor Lettrich (xlettri00)
+*/
+
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>

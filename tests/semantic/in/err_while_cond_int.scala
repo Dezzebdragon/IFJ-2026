@@ -1,0 +1,7 @@
+import ifj26.*
+
+@main
+def main(): Unit =
+  var i = 0
+  while i do
+    i = i + 1

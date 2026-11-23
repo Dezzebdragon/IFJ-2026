@@ -1,0 +1,38 @@
+PROGRAM
+  FUNC_DEF isEven : Boolean
+    PARAM n : Int
+    BLOCK : Boolean
+      IF : Boolean
+        BINOP == : Boolean
+          ID n : Int
+          LITERAL 0 : Int
+        BLOCK : Boolean
+          RETURN : Boolean
+            LITERAL true : Boolean
+        BLOCK : Boolean
+          RETURN : Boolean
+            CALL isOdd : Boolean
+              BINOP - : Int
+                ID n : Int
+                LITERAL 1 : Int
+  FUNC_DEF isOdd : Boolean
+    PARAM n : Int
+    BLOCK : Boolean
+      IF : Boolean
+        BINOP == : Boolean
+          ID n : Int
+          LITERAL 0 : Int
+        BLOCK : Boolean
+          RETURN : Boolean
+            LITERAL false : Boolean
+        BLOCK : Boolean
+          RETURN : Boolean
+            CALL isEven : Boolean
+              BINOP - : Int
+                ID n : Int
+                LITERAL 1 : Int
+  FUNC_DEF main : Unit
+    BLOCK : Unit
+      VAL r : Boolean
+        CALL isEven : Boolean
+          LITERAL 4 : Int

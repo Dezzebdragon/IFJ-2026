@@ -1,0 +1,18 @@
+PROGRAM
+  FUNC_DEF f : Double
+    PARAM a : Int
+    BLOCK : Double
+      RETURN : Double
+        INT_TO_DOUBLE : Double
+          ID a : Int
+  FUNC_DEF g : Double
+    PARAM a : Int
+    INT_TO_DOUBLE : Double
+      BLOCK : Int
+        BINOP + : Int
+          ID a : Int
+          LITERAL 1 : Int
+  FUNC_DEF main : Unit
+    BLOCK : Unit
+      VAL ok : Int
+        LITERAL 0 : Int

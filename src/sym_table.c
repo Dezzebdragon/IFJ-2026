@@ -1,5 +1,13 @@
-#include "sym_table.h"
+/*
+Project: Implementace překladače imperativního jazyka IFJ26.
+Varianta: vv-BVS
+Author: Igor Lettrich (xlettri00)
+*/
 
+#include "sym_table.h"
+#include <stdio.h> 
+#include <stdlib.h>
+#include <string.h>
 
 void sym_init(tstack *s){
     stack_init(s);
@@ -41,8 +49,6 @@ void sym_dispose(tstack *s){
 }
 
 void sym_table_begin(tstack *s){
-    // TO DO: inserts everything what needs to be set on general tree
-    // sym_insert(s, k, d); ...
     stack_push(s);
 }
 
@@ -91,4 +97,25 @@ bool sym_check_global(tstack *s){
         e = e->nextElem;
     }
     return tree_all_known(e->stack_elem_data);
+}
+
+tdata* sym_search_until(tstack *s, char *k, int until){
+    if(s == NULL){
+        return NULL;
+    }
+
+    //depth of top block
+    int level = stack_depth(s);
+    tstackelem *current_stack_elem = s->topElem;
+
+    //only blocks above until
+    while(current_stack_elem != NULL && level > until){
+        tdata *current_data = sym_tree_search(current_stack_elem->stack_elem_data, k);
+        if(current_data != NULL){
+            return current_data;
+        }
+        current_stack_elem = current_stack_elem->nextElem;
+        level--;
+    }
+    return NULL;
 }

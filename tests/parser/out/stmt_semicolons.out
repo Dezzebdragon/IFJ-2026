@@ -1,0 +1,11 @@
+PROGRAM
+  FUNC_DEF main: Unit @main
+    body: BLOCK
+      VAL a
+        value: LITERAL INT 1
+      VAL b
+        value: LITERAL INT 2
+      CALL print
+        arg: ID a
+      CALL print
+        arg: ID b

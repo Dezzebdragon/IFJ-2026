@@ -1,10 +1,12 @@
+/*
+Project: Implementace překladače imperativního jazyka IFJ26.
+Varianta: vv-BVS
+Author: Igor Lettrich (xlettri00)
+*/
 #ifndef SYM_TYPE_H
 #define SYM_TYPE_H
 
 #include <stdbool.h>
-#include <stdlib.h>
-#include <string.h>
-#include <stdio.h>
 
 typedef enum {
     T_UNKNOWN, 

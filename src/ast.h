@@ -10,6 +10,13 @@ Author: Daniel Christopher Vuckan (xvuckad00)
 #include "lexer.h"
 #include "sym_type.h"
 
+#define AST_MAX_CHILDREN 5
+
+typedef enum{
+    SEM_UNCHECKED,//not visited yet
+    SEM_WORKING, //being analysed, children not finished
+    SEM_DONE //node and all its children checked
+} sem_state_t;
 
 typedef enum{
     AST_PROGRAM,// list of definitions
@@ -39,6 +46,9 @@ typedef enum{
     AST_CASE_TYPED,// case n: Int (binds name, type in dtype)
     AST_CASE_CLASS,// case Point(a, b)
     AST_CASE_SINK, // case _
+
+    //conversion
+    AST_INT_TO_DOUBLE //used by code gen
 } ast_kind_t;
 
 typedef struct ast_t ast_t;
@@ -48,10 +58,10 @@ typedef struct ast_t ast_t;
  */
 struct ast_t{
     ast_kind_t kind;
+    sem_state_t state;
     char *name; //ID, !ID = NULL
-
     type_t *type; //type, return type
-
+    int codeid; //used by code gen 
     ast_t *next; // next item in list (defs, statements, params, args, cases, guards)
 
     union{
@@ -64,6 +74,7 @@ struct ast_t{
 
         struct { tok_name_t op; ast_t *left; ast_t *right; } binop;
         struct { tok_name_t op; ast_t *operand; } unop;
+        struct { ast_t *operand; } conv; // converts type
 
         struct { ast_t *cond; ast_t *body; } loop;// while
         struct { ast_t *from; ast_t *to; ast_t *step; // step NULL = default (1)
@@ -107,21 +118,32 @@ void ast_append(ast_t **list, ast_t *node);
 void ast_dispose(ast_t *root);
 
 /**
- * @brief prints node and all its data on stderr (debugging)
- * child nodes are printed in short form (kind + name), lists as comma separated items, ex:
- *   node: max
- *   kind: FUNC_DEF
- *   type: Int
- *   params: a: Int, b: Int
- *   body: BLOCK (2 items)
- * @param node node to print (NULL is allowed)
+ * @brief returns child of node by index, child is head of a list (linked by next)
+ * @param node parent node
+ * @param i index of child (0 .. AST_MAX_CHILDREN - 1)
+ * @return child, NULL if node has no child with this index
  */
-void ast_print_node(ast_t *node);
+ast_t *ast_child(ast_t *node, int i);
 
 /**
- * @brief recursively frees node and every node after it in the list
- * @param node list of child branches
+ * @brief counts nodes in list
+ * @param list head of list
+ * @return number of nodes
  */
-static void ast_free_list(ast_t *node);
+int ast_list_len(ast_t *list);
 
+/**
+ * @brief returns last node of list
+ * @param list head of list
+ * @return last node, NULL for empty list
+ */
+ast_t *ast_list_last(ast_t *list);
+
+/**
+ * @brief prints tree below node on stderr (debugging), one node per line,
+ * children are indented under their parent:
+ *   KIND name op/value : type
+ * @param node root of printed tree (NULL is allowed)
+ */
+void ast_print(ast_t *node);
 #endif

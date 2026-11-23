@@ -1,4 +1,11 @@
-#include "sym_tree.h"
+/*
+Project: Implementace překladače imperativního jazyka IFJ26.
+Varianta: vv-BVS
+Author: Igor Lettrich (xlettri00)
+*/
+#include "sym_type.h"
+#include <stdlib.h>
+#include <string.h>
 
 // sym tree dispose by ju mal volat
 void type_free(type_t *t){

@@ -1,0 +1,41 @@
+PROGRAM
+  FUNC_DEF abs : Int
+    PARAM a : Int
+    BLOCK : Int
+      IF : Int
+        BINOP < : Boolean
+          ID a : Int
+          LITERAL 0 : Int
+        BLOCK : Int
+          BINOP - : Int
+            LITERAL 0 : Int
+            ID a : Int
+        BLOCK : Int
+          ID a : Int
+  FUNC_DEF absd : Double
+    PARAM a : Int
+    BLOCK : Double
+      IF : Double
+        BINOP < : Boolean
+          ID a : Int
+          LITERAL 0 : Int
+        BLOCK : Double
+          LITERAL 0.5 : Double
+        INT_TO_DOUBLE : Double
+          BLOCK : Int
+            ID a : Int
+  FUNC_DEF inferred : String
+    PARAM a : Int
+    BLOCK : String
+      IF : String
+        BINOP < : Boolean
+          ID a : Int
+          LITERAL 0 : Int
+        BLOCK : String
+          LITERAL "neg" : String
+        BLOCK : String
+          LITERAL "pos" : String
+  FUNC_DEF main : Unit
+    BLOCK : Unit
+      VAL ok : Int
+        LITERAL 0 : Int

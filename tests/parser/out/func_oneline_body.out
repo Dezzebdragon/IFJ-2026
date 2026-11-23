@@ -1,0 +1,12 @@
+PROGRAM
+  FUNC_DEF double: Int
+    param: PARAM a: Int
+    body: BINOP *
+      left: ID a
+      right: LITERAL INT 2
+  FUNC_DEF hello: Unit
+    body: CALL print
+      arg: LITERAL STRING "hi"
+  FUNC_DEF main: Unit @main
+    body: BLOCK
+      CALL hello

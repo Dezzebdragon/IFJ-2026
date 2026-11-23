@@ -1,0 +1,14 @@
+PROGRAM
+  FUNC_DEF main: Unit @main
+    body: BLOCK
+      VAR i
+        value: LITERAL INT 0
+      WHILE
+        cond: BINOP <
+          left: ID i
+          right: LITERAL INT 3
+        body: BLOCK
+          ASSIGN i
+            value: BINOP +
+              left: ID i
+              right: LITERAL INT 1

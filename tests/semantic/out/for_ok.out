@@ -1,0 +1,22 @@
+PROGRAM
+  FUNC_DEF main : Unit
+    BLOCK : Unit
+      VAL limit : Int
+        LITERAL 10 : Int
+      VAR sum : Int
+        LITERAL 0 : Int
+      FOR i : Unit
+        LITERAL 0 : Int
+        ID limit : Int
+        LITERAL 2 : Int
+        BINOP != : Boolean
+          ID i : Int
+          LITERAL 4 : Int
+        BINOP < : Boolean
+          ID i : Int
+          LITERAL 8 : Int
+        BLOCK : Unit
+          ASSIGN sum : Int
+            BINOP + : Int
+              ID sum : Int
+              ID i : Int

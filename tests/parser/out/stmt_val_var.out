@@ -1,0 +1,9 @@
+PROGRAM
+  FUNC_DEF main: Unit @main
+    body: BLOCK
+      VAL a
+        value: LITERAL INT 1
+      VAR b: Int
+        value: LITERAL INT 2
+      ASSIGN b
+        value: ID a

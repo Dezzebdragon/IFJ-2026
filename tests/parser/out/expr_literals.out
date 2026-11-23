@@ -1,0 +1,15 @@
+PROGRAM
+  FUNC_DEF main: Unit @main
+    body: BLOCK
+      VAL i
+        value: LITERAL INT 1000
+      VAL d
+        value: LITERAL DOUBLE 0x1.8p+0
+      VAL e
+        value: LITERAL DOUBLE 0x1.f4p+10
+      VAL f
+        value: LITERAL DOUBLE 0x1p-2
+      VAL s
+        value: LITERAL STRING "a\tb\n"
+      VAL u
+        value: LITERAL UNIT

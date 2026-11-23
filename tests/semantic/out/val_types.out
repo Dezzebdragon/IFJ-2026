@@ -1,0 +1,18 @@
+PROGRAM
+  FUNC_DEF main : Unit
+    BLOCK : Unit
+      VAL a : Int
+        LITERAL 1 : Int
+      VAL b : Double
+        INT_TO_DOUBLE : Double
+          LITERAL 1 : Int
+      VAL c : Double
+        INT_TO_DOUBLE : Double
+          ID a : Int
+      VAR d : Int | String
+        LITERAL 1 : Int
+      VAL e : Int | String
+        LITERAL "x" : String
+      VAL f : Double | String
+        INT_TO_DOUBLE : Double
+          LITERAL 2 : Int

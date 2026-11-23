@@ -5,7 +5,7 @@ PROGRAM
   CLASS_DEF Square
     param: PARAM a: Double
   FUNC_DEF f: Unit
-    param: PARAM s: Shape
+    param: PARAM s: Circle | Square
     body: BLOCK
       RETURN
         value: NULL

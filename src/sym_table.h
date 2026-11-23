@@ -1,8 +1,12 @@
+/*
+Project: Implementace překladače imperativního jazyka IFJ26.
+Varianta: vv-BVS
+Author: Igor Lettrich (xlettri00)
+*/
 #ifndef SYM_TABLE_H
 #define SYM_TABLE_H
-#include "sym_stack.h"
-// Symtable data type
 
+#include "sym_stack.h"
 
 /**
  * @brief Initializes a new symbol table.
@@ -97,4 +101,16 @@ bool sym_insert_global(tstack *s, char *k, tdata d);
  */
 bool sym_check_global(tstack *s);
 
+/**
+ * @brief Searches for a key only in blocks above given depth (from top down).
+ *
+ * Blocks at depth <= until are not searched (global block has depth 1).
+ * Used by semantic to search only blocks of current function.
+ *
+ * @param s Pointer to the stack.
+ * @param k Key to search for.
+ * @param until Depth of the last block that is NOT searched.
+ * @return Pointer to the data of the found symbol, or NULL if not found.
+ */
+tdata* sym_search_until(tstack *s, char *k, int until);
 #endif

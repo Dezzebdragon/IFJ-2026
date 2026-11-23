@@ -1,0 +1,19 @@
+PROGRAM
+  FUNC_DEF main : Unit
+    BLOCK : Unit
+      VAL a : Int
+        LITERAL 1 : Int
+      IF : Unit
+        BINOP < : Boolean
+          ID a : Int
+          LITERAL 2 : Int
+        BLOCK : Unit
+          VAL a : String
+            LITERAL "inner" : String
+          VAL b : String
+            BINOP + : String
+              ID a : String
+              LITERAL "x" : String
+        BLOCK : Unit
+          VAL a : Double
+            LITERAL 2.5 : Double
