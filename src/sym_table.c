@@ -49,8 +49,6 @@ void sym_dispose(tstack *s){
 }
 
 void sym_table_begin(tstack *s){
-    // TO DO: inserts everything what needs to be set on general tree
-    // sym_insert(s, k, d); ...
     stack_push(s);
 }
 

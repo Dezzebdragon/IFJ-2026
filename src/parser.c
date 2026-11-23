@@ -37,6 +37,15 @@ void exit_error(err_code_t err, char *msg){
     exit(err);
 }
 
+/**
+ * @brief adds a predefined funcktion, method and types into symtablw
+ * @param s symtable stack
+ * @param name name of injected function
+ * @param ret return type of injected function
+ * @param count parameter count of injected function
+ * @param params types of parameters of  injected function
+ * 
+ */
 static void sym_add_builtin(char *name, type_t *ret, int count, const type_kind_t *params){
     tdata d = {0};
     d.kind = SYM_BUILTIN;
@@ -55,6 +64,10 @@ static void sym_add_builtin(char *name, type_t *ret, int count, const type_kind_
     }
 }
 
+/**
+ * @brief injects all build in functions to symtable
+ * @param s symtable stack
+ */
 void sym_inject_builtins(){
 
     //inject build in types
@@ -2343,8 +2356,7 @@ ast_t *n_def(){
 }
 
 void n_mdef(ast_t *root){
-    if (t_keyword(DEF, peek_token) || t_symbol(TOK_ATMAIN, peek_token) ||
-        t_keyword(TYPE, peek_token) || t_keyword(CASE, peek_token))
+    if (t_keyword(DEF, peek_token) || t_symbol(TOK_ATMAIN, peek_token) || t_keyword(TYPE, peek_token) || t_keyword(CASE, peek_token))
     {
         //appendes def to list of definitions
         ast_append(&root->as.program.defs, n_def());
