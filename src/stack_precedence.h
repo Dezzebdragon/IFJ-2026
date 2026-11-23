@@ -10,6 +10,7 @@ Author: Igor Lettrich (xlettri00)
 #include "lexer.h"
 #include "ast.h"
 #include <stdbool.h>
+#include "error.h"
 
 // stack 
 typedef enum {

@@ -6,6 +6,7 @@ Author: Igor Lettrich (xlettri00)
 
 #include "stack_precedence.h"
 #include <stdlib.h>
+#include "error.h"
 
 void prec_stack_init(stack *s){
     s->top = NULL;
@@ -27,7 +28,7 @@ void prec_stack_dispose(stack *s){
 void prec_stack_push(stack *s, Symbols symbol, token_t token){
     stack_el *new_el = malloc(sizeof(stack_el));
     if(new_el == NULL){
-        // error message
+        exit_error(ERR_INTERNAL, "Failed to malloc element while pushing onto stack.");
         return;
     }
     new_el->symbol = symbol;
@@ -49,7 +50,7 @@ Symbols prec_stack_top_symbol(stack *s){
     if(!prec_stack_is_empty(s)){
         return s->top->symbol;
     }
-    // TO DO: handle errors
+    exit_error(ERR_INTERNAL, "Stack top operation onto the empty stack is forbiden.");
     return id_error;
 }
 
@@ -57,9 +58,9 @@ token_t prec_stack_top_token(stack *s){
     if(!prec_stack_is_empty(s)){
         return s->top->token;
     }
-    // TO DO: handle errors
     token_t error_token = {0};
     error_token.name = TOK_ERROR;
+    exit_error(ERR_INTERNAL, "Stack top operation onto the empty stack is forbiden.");
     return error_token;
 }
 

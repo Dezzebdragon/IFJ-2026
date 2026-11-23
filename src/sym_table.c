@@ -19,7 +19,7 @@ bool sym_insert(tstack *s, char *k, tdata d){
         s->topElem->stack_elem_data = sym_tree_insert(s->topElem->stack_elem_data, k, d);
         return true;
     } else{
-        fprintf(stderr, "Error 99"); // todo error foo
+        exit_error(ERR_INTERNAL, "Tried to insert data onto an empty stack.");
         return false;
     }
 }

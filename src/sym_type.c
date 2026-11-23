@@ -7,7 +7,7 @@ Author: Igor Lettrich (xlettri00)
 #include <stdlib.h>
 #include <string.h>
 
-// sym tree dispose by ju mal volat
+// sym_tree_dispose will call this foo
 void type_free(type_t *t){
     if(t == NULL){
         return;

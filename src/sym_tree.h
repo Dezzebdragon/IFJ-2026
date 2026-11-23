@@ -8,6 +8,7 @@ Author: Igor Lettrich (xlettri00)
 
 #include "sym_type.h"
 #include <stddef.h>
+#include "error.h"
 
 /**
  * @brief One parameter of function
