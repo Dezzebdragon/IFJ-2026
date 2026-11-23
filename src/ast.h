@@ -19,36 +19,36 @@ typedef enum{
 } sem_state_t;
 
 typedef enum{
-    AST_PROGRAM,// list of definitions
-    AST_FUNC_DEF,// def name(params): type = body
-    AST_PARAM,// name : type (type in dtype)
-    AST_TYPE_DEF,// type name = union (union type in dtype)
-    AST_CLASS_DEF,//case class name(params)
-    AST_BLOCK,// list of statements 
-    AST_VAL,// val name [: type] = value
-    AST_VAR,// var name [: type] = value
-    AST_ASSIGN,// name = value
-    AST_WHILE,// while cond do body
-    AST_FOR,// for name <- from to|until to [by step] [if guard]* do body
-    AST_IF,// if cond then a [else b]
-    AST_MATCH,// value match { cases }
-    AST_CASE,// case pattern [if guard] => body
-    AST_RETURN,// return [value]
-    AST_BINOP,// left op right
-    AST_UNOP,// op operand
-    AST_CALL,// name(args) function, builtin or class constructor
-    AST_MEMBER,// object.name class attribute
-    AST_ID,// variable / parameter use
-    AST_LITERAL,// Int, Double, String, Boolean, ()
+    AST_PROGRAM,         // 0: list of definitions
+    AST_FUNC_DEF,        // 1: def name(params): type = body
+    AST_PARAM,           // 2: name : type (type in dtype)
+    AST_TYPE_DEF,        // 3: type name = union (union type in dtype)
+    AST_CLASS_DEF,       // 4: case class name(params)
+    AST_BLOCK,           // 5: list of statements
+    AST_VAL,             // 6: val name [: type] = value
+    AST_VAR,             // 7: var name [: type] = value
+    AST_ASSIGN,          // 8: name = value
+    AST_WHILE,           // 9: while cond do body
+    AST_FOR,             // 10: for name <- from to|until to [by step] [if guard]* do body
+    AST_IF,              // 11: if cond then a [else b]
+    AST_MATCH,           // 12: value match { cases }
+    AST_CASE,            // 13: case pattern [if guard] => body
+    AST_RETURN,          // 14: return [value]
+    AST_BINOP,           // 15: left op right
+    AST_UNOP,            // 16: op operand
+    AST_CALL,            // 17: name(args) function, builtin or class constructor
+    AST_MEMBER,          // 18: object.name class attribute
+    AST_ID,              // 19: variable / parameter use
+    AST_LITERAL,         // 20: Int, Double, String, Boolean, ()
 
     // patterns (inside case)
-    AST_CASE_LITERAL,// case 0
-    AST_CASE_TYPED,// case n: Int (binds name, type in dtype)
-    AST_CASE_CLASS,// case Point(a, b)
-    AST_CASE_SINK, // case _
+    AST_CASE_LITERAL,    // 21: case 0
+    AST_CASE_TYPED,      // 22: case n: Int (binds name, type in dtype)
+    AST_CASE_CLASS,      // 23: case Point(a, b)
+    AST_CASE_SINK,       // 24: case _
 
-    //conversion
-    AST_INT_TO_DOUBLE //used by code gen
+    // conversion
+    AST_INT_TO_DOUBLE    // 25: used by code gen
 } ast_kind_t;
 
 typedef struct ast_t ast_t;

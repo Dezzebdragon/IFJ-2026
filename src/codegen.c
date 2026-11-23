@@ -9,6 +9,7 @@ Author: Adam Krčmář (xkrcmaa00)
 
 #include "stdio.h"
 #include "stdbool.h"
+#include "string.h"
 
 void init_params(ast_t *node) {
     printf("DEFVAR LF@%s\n", node->name);
@@ -17,8 +18,45 @@ void init_params(ast_t *node) {
     printf("POPS %s\n", node->name);
 }
 
+bool builtin_fun(const char *name)
+{
+    fprintf(stderr, "DEBUG: builtin %s\n", name);
+
+    if (name == NULL) {
+        return false;
+    }
+
+    if (strcmp(name, "print") == 0) {
+        fprintf(stderr, "warning: TODO builtin 'print' not implemented\n");
+    } else if (strcmp(name, "readLine") == 0) {
+        fprintf(stderr, "warning: TODO builtin 'readLine' not implemented\n");
+    } else if (strcmp(name, "readInt") == 0) {
+        fprintf(stderr, "warning: TODO builtin 'readInt' not implemented\n");
+    } else if (strcmp(name, "readDouble") == 0) {
+        fprintf(stderr, "warning: TODO builtin 'readDouble' not implemented\n");
+    } else if (strcmp(name, "toStr") == 0) {
+        fprintf(stderr, "warning: TODO builtin 'toStr' not implemented\n");
+    } else if (strcmp(name, "toInt") == 0) {
+        fprintf(stderr, "warning: TODO builtin 'toInt' not implemented\n");
+    } else if (strcmp(name, "strLength") == 0) {
+        fprintf(stderr, "warning: TODO builtin 'strLength' not implemented\n");
+    } else if (strcmp(name, "subStr") == 0) {
+        fprintf(stderr, "warning: TODO builtin 'subStr' not implemented\n");
+    } else if (strcmp(name, "ord") == 0) {
+        fprintf(stderr, "warning: TODO builtin 'ord' not implemented\n");
+    } else if (strcmp(name, "chr") == 0) {
+        fprintf(stderr, "warning: TODO builtin 'chr' not implemented\n");
+    } else {
+        return false;
+    }
+
+    return true;
+}
+
 void find_declarations(ast_t *node) {
-    fprintf(stderr, "Finding declarations in %d node \n", node->kind);
+
+    fprintf(stderr, "DEBUG: Finding declarations in %d node \n", node->kind);
+
     ast_t *list_item;
     switch(node->kind) {
         case AST_BLOCK:
@@ -76,6 +114,8 @@ void generate_node(ast_t *node) {
             break;
 
         case AST_FUNC_DEF:
+            if(builtin_fun(node->name))
+                return;
             if(node->as.func.is_main)
                 printf("LABEL $MAIN\n");
             else
@@ -85,7 +125,7 @@ void generate_node(ast_t *node) {
             if(node->as.func.params)
                 init_params(node->as.func.params);
             // moove all var/val declarations from this function here
-            find_declarations(node->as.func.body);
+            //find_declarations(node->as.func.body);
             // TODO name mangling
 
             generate_node(node->as.func.body);
@@ -117,6 +157,7 @@ void generate_node(ast_t *node) {
             list_item = node->as.call.args;
             while(list_item) {
                 printf("PUSHS LF@%s\n", list_item->name);
+                list_item = list_item->next;
             }
             break;
 
