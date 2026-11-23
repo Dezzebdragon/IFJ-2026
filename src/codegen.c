@@ -156,6 +156,10 @@ void generate_node(ast_t *node) {
             printf("LABEL ENDWHILE$%d\n", while_loc);
             break;
 
+        case AST_FOR:
+        // TODO pupin
+        break;
+
         case AST_VAL: // declarations handled at the beginning of function
         case AST_VAR:
         case AST_ASSIGN:
@@ -215,7 +219,7 @@ void generate_node(ast_t *node) {
                     printf("IDIVS\n");
                 break;
             case TOK_PLUS:
-                if(false)//node->as.binop.left->type->type_kind == T_STRING)
+                if(node->as.binop.left->type->type_kind == T_STRING)
                     fprintf(stderr, "WARNING: TODO concat\n");
                 else
                     printf("ADDS\n");
@@ -270,6 +274,39 @@ void generate_node(ast_t *node) {
             }
             break;
 
+        case AST_INT_TO_DOUBLE:
+        // TODO pupin
+        break;
+
+//-----------------------WYKY--------------------------
+        case AST_TYPE_DEF:
+        break;
+
+        case AST_CLASS_DEF:
+        break;
+
+        case AST_MATCH:
+        break;
+
+        case AST_CASE:
+        break;
+
+        case AST_MEMBER:
+        break;
+        
+        // patterns inside case
+        case AST_CASE_LITERAL:
+        break;
+
+        case AST_CASE_TYPED:
+        break;
+
+        case AST_CASE_CLASS:
+        break;
+
+        case AST_CASE_SINK:
+        break;
+        
         default:
             fprintf(stderr, "WARNING: AST node kind %d not yet supported\n", node->kind);
             break;

@@ -12,6 +12,7 @@ Author: Daniel Christopher Vuckan (xvuckad00)
 #include <stdio.h> 
 #include  <stdlib.h> 
 #include "error.h"
+#include "codegen.h"
 
 static token_t peek_token;
 static tstack sym_s;
@@ -2436,7 +2437,8 @@ int main(){
     //semantic analysis, calculates correct return types
     sem_analysis(&prog, &sym_s);
 
-    //TODO code gen
+    //code gen
+    generate_node(&prog);
 
     program_end();
     return 0;
