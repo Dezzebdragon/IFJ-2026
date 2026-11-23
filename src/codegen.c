@@ -18,33 +18,46 @@ void init_params(ast_t *node) {
     printf("POPS %s\n", node->name);
 }
 
-bool builtin_fun(const char *name)
+bool builtin_fun(ast_t *node)
 {
-    fprintf(stderr, "DEBUG: builtin %s\n", name);
+    fprintf(stderr, "DEBUG: builtin %s\n", node->name);
 
-    if (name == NULL) {
+    if (node->name == NULL) {
         return false;
     }
 
-    if (strcmp(name, "print") == 0) {
-        fprintf(stderr, "warning: TODO builtin 'print' not implemented\n");
-    } else if (strcmp(name, "readLine") == 0) {
-        fprintf(stderr, "warning: TODO builtin 'readLine' not implemented\n");
-    } else if (strcmp(name, "readInt") == 0) {
-        fprintf(stderr, "warning: TODO builtin 'readInt' not implemented\n");
-    } else if (strcmp(name, "readDouble") == 0) {
-        fprintf(stderr, "warning: TODO builtin 'readDouble' not implemented\n");
-    } else if (strcmp(name, "toStr") == 0) {
+    if (strcmp(node->name, "print") == 0) {
+        generate_node(node->as.call.args);
+        printf("POPS GF@$tmp1\n");
+        printf("WRITE GF@$tmp1\n");
+
+    } else if (strcmp(node->name, "readLine") == 0) {
+        printf("READ GF@$tmp1 string");
+        printf("PUSHS GF@$tmp1");
+
+    } else if (strcmp(node->name, "readInt") == 0) {
+        printf("READ GF@$tmp1 int");
+        printf("PUSHS GF@$tmp1");
+
+    } else if (strcmp(node->name, "readDouble") == 0) {
+        printf("READ GF@$tmp1 double");
+        printf("PUSHS GF@$tmp1");
+
+    } else if (strcmp(node->name, "readBoolean") == 0) {
+        printf("READ GF@$tmp1 bool");
+        printf("PUSHS GF@$tmp1");
+
+    } else if (strcmp(node->name, "toStr") == 0) {
         fprintf(stderr, "warning: TODO builtin 'toStr' not implemented\n");
-    } else if (strcmp(name, "toInt") == 0) {
+    } else if (strcmp(node->name, "toInt") == 0) {
         fprintf(stderr, "warning: TODO builtin 'toInt' not implemented\n");
-    } else if (strcmp(name, "strLength") == 0) {
+    } else if (strcmp(node->name, "strLength") == 0) {
         fprintf(stderr, "warning: TODO builtin 'strLength' not implemented\n");
-    } else if (strcmp(name, "subStr") == 0) {
+    } else if (strcmp(node->name, "subStr") == 0) {
         fprintf(stderr, "warning: TODO builtin 'subStr' not implemented\n");
-    } else if (strcmp(name, "ord") == 0) {
+    } else if (strcmp(node->name, "ord") == 0) {
         fprintf(stderr, "warning: TODO builtin 'ord' not implemented\n");
-    } else if (strcmp(name, "chr") == 0) {
+    } else if (strcmp(node->name, "chr") == 0) {
         fprintf(stderr, "warning: TODO builtin 'chr' not implemented\n");
     } else {
         return false;
@@ -114,8 +127,6 @@ void generate_node(ast_t *node) {
             break;
 
         case AST_FUNC_DEF:
-            if(builtin_fun(node->name))
-                return;
             if(node->as.func.is_main)
                 printf("LABEL $MAIN\n");
             else
@@ -154,11 +165,15 @@ void generate_node(ast_t *node) {
             break;
 
         case AST_CALL:
+            if(builtin_fun(node))
+                break;
+                
             list_item = node->as.call.args;
             while(list_item) {
                 printf("PUSHS LF@%s\n", list_item->name);
                 list_item = list_item->next;
             }
+            printf("CALL node->name");
             break;
 
         case AST_IF:

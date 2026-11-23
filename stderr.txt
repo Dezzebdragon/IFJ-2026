@@ -1,5 +1,0 @@
-DEBUG: Generating node 0
-DEBUG: Generating node 1
-DEBUG: Generating node 5
-DEBUG: Generating node 17
-DEBUG: Generating node 17
