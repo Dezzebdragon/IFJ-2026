@@ -1,0 +1,6 @@
+import ifj26.*
+
+@main def main(): Unit =
+  while 1 > 2 do
+    print("x")
+  print("end\n")
