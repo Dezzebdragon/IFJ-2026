@@ -17,7 +17,7 @@ SEMANTIC_DRIVER = tests/semantic/semantic_driver
 
 ZIP = xvuckad00.zip
 
-.PHONY: build all run full test parser lexer semantic examples code clean final
+.PHONY: build all run full test parser lexer semantic examples code trace clean final
 
 build: $(TARGET)
 
@@ -67,6 +67,16 @@ endif
 
 parser lexer semantic examples code:
 	@:
+
+#make trace T=<category/test> [V=1]: compile one test, show code, run it in ic26int (V=1 -> -v)
+trace: $(TARGET)
+	@test -n "$(T)" || (echo "usage: make trace T=01_print/01_int [V=1]"; exit 2)
+	@test -f tests/code/$(T).scala || (echo "test 'tests/code/$(T).scala' not found"; exit 2)
+	@mkdir -p tests/code/.build/$(dir $(T))
+	@echo "=== compiler"; ./$(TARGET) < tests/code/$(T).scala > tests/code/.build/$(T).ifjcode; echo "exit=$$?"
+	@echo "=== generated code"; cat -n tests/code/.build/$(T).ifjcode
+	@echo "=== interpreter"; $(IC26INT) $(if $(V),-v) tests/code/.build/$(T).ifjcode < tests/code/$(T).in; echo "exit=$$?"
+	@echo "=== expected"; cat tests/code/$(T).out; if [ -f tests/code/$(T).rc ]; then echo "(exit=$$(cat tests/code/$(T).rc))"; fi
 
 clean:
 	rm -rf tests/code/.build tests/examples/.build
