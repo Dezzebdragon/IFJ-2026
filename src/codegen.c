@@ -28,24 +28,24 @@ bool builtin_fun(ast_t *node)
 
     if (strcmp(node->name, "print") == 0) {
         generate_node(node->as.call.args);
-        printf("POPS GF@$tmp1\n");
-        printf("WRITE GF@$tmp1\n");
+        printf("POPS GF@$TMP1\n");
+        printf("WRITE GF@$TMP1\n");
 
     } else if (strcmp(node->name, "readLine") == 0) {
-        printf("READ GF@$tmp1 string");
-        printf("PUSHS GF@$tmp1");
+        printf("READ GF@$TMP1 string");
+        printf("PUSHS GF@$TMP1");
 
     } else if (strcmp(node->name, "readInt") == 0) {
-        printf("READ GF@$tmp1 int");
-        printf("PUSHS GF@$tmp1");
+        printf("READ GF@$TMP1 int");
+        printf("PUSHS GF@$TMP1");
 
     } else if (strcmp(node->name, "readDouble") == 0) {
-        printf("READ GF@$tmp1 double");
-        printf("PUSHS GF@$tmp1");
+        printf("READ GF@$TMP1 double");
+        printf("PUSHS GF@$TMP1");
 
     } else if (strcmp(node->name, "readBoolean") == 0) {
-        printf("READ GF@$tmp1 bool");
-        printf("PUSHS GF@$tmp1");
+        printf("READ GF@$TMP1 bool");
+        printf("PUSHS GF@$TMP1");
 
     } else if (strcmp(node->name, "toStr") == 0) {
         fprintf(stderr, "warning: TODO builtin 'toStr' not implemented\n");
@@ -238,12 +238,29 @@ void generate_node(ast_t *node) {
                     break;
                 case T_BOOL:
                     if(node->as.literal.value.i)
-                        printf("PUSHS bool@true");
+                        printf("PUSHS bool@true\n");
                     else
-                        printf("PUSHS bool@false");
+                        printf("PUSHS bool@false\n");
+                    break;
+                case T_STRING:
+                    printf("PUSHS string@");
+                    // IFJ26 string lit format -> IFJ26Code string lit format
+                    const char *s = node->as.literal.value.s.data;
+                    fprintf(stderr, "DEBUG: string lit: %s\n", s);
+                    while (*s) {
+                        if (*s <= 32 || *s == 35 || *s == 92)
+                            printf("\\%03d", *s);
+                        else
+                            putchar(*s);
+                        s++;
+                    }
+                    printf("\n");
+                    break;
+                case T_UNIT:
+                    printf("PUSHS nil@nil\n");
                     break;
                 default:
-                    fprintf(stderr, "WARNING: Literal not yet supported");
+                    fprintf(stderr, "WARNING: Literal %d not yet supported\n", node->type->type_kind);
                     break;
             }
             break;
@@ -254,8 +271,12 @@ void generate_node(ast_t *node) {
                 case TOK_NOT:
                     printf("NOTS\n");
                     break;
+                case TOK_MINUS:
+                    printf("PUSHS int@-1\n");
+                    printf("MULS\n");
+                    break;
                 default:
-                    fprintf(stderr, "WARNING: UnOp %d not yet supported", node->as.unop.op);
+                    fprintf(stderr, "WARNING: UnOp %d not yet supported\n", node->as.unop.op);
                     break;
             }
             break;
