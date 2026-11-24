@@ -20,6 +20,7 @@ void init_params(ast_t *node) {
 
 bool builtin_fun(ast_t *node)
 {
+    static unsigned bool2str_count = 0;
     fprintf(stderr, "DEBUG: builtin %s\n", node->name);
 
     if (node->name == NULL) {
@@ -32,33 +33,57 @@ bool builtin_fun(ast_t *node)
         printf("WRITE GF@$TMP1\n");
 
     } else if (strcmp(node->name, "readLine") == 0) {
-        printf("READ GF@$TMP1 string");
-        printf("PUSHS GF@$TMP1");
+        printf("READ GF@$TMP1 string\n");
+        printf("PUSHS GF@$TMP1\n");
 
     } else if (strcmp(node->name, "readInt") == 0) {
-        printf("READ GF@$TMP1 int");
-        printf("PUSHS GF@$TMP1");
+        printf("READ GF@$TMP1 int\n");
+        printf("PUSHS GF@$TMP1\n");
 
     } else if (strcmp(node->name, "readDouble") == 0) {
-        printf("READ GF@$TMP1 double");
-        printf("PUSHS GF@$TMP1");
+        printf("READ GF@$TMP1 float\n");
+        printf("PUSHS GF@$TMP1\n");
 
     } else if (strcmp(node->name, "readBoolean") == 0) {
-        printf("READ GF@$TMP1 bool");
-        printf("PUSHS GF@$TMP1");
+        printf("READ GF@$TMP1 bool\n");
+        printf("PUSHS GF@$TMP1\n");
 
     } else if (strcmp(node->name, "toStr") == 0) {
-        fprintf(stderr, "warning: TODO builtin 'toStr' not implemented\n");
+        switch(node->as.func.params->type->type_kind) {
+            case T_INT: printf("INT2STRS"); break;
+            case T_DOUBLE: printf("DOUBLE2STRS"); break;
+            case T_STRING: break;
+            case T_UNIT: printf("POPS $TMP1\nPUSHS string@nil\n"); break;
+            case T_BOOL:
+                printf("PUSHS bool@true\n");
+                printf("JMPIFNEQS $FALSE$%d\n", bool2str_count);
+                printf("PUSHS string@true\n");
+                printf("JMP $ENDBOOL$%d\n", bool2str_count);
+                printf("LABEL $FALSE$%d\n", bool2str_count);
+                printf("PUSHS string@false\n");
+                printf("LABEL $ENDBOOL$%d\n", bool2str_count);
+                bool2str_count++;
+                break;
+            default: break;
+        }
+
     } else if (strcmp(node->name, "toInt") == 0) {
-        fprintf(stderr, "warning: TODO builtin 'toInt' not implemented\n");
+        printf("FLOAT2INTS\n");
+
     } else if (strcmp(node->name, "strLength") == 0) {
-        fprintf(stderr, "warning: TODO builtin 'strLength' not implemented\n");
+        printf("POPS GF@$TMP1\n");
+        printf("STRLEN GF@$TMP2 GF@$TMP1\n");
+        printf("PUSHS GF@$TMP2\n");
+
     } else if (strcmp(node->name, "subStr") == 0) {
-        fprintf(stderr, "warning: TODO builtin 'subStr' not implemented\n");
+        fprintf(stderr, "WARNING: TODO subStr\n");
+        
     } else if (strcmp(node->name, "ord") == 0) {
-        fprintf(stderr, "warning: TODO builtin 'ord' not implemented\n");
+        fprintf(stderr, "WARNING: TODO ord\n");
+        
     } else if (strcmp(node->name, "chr") == 0) {
-        fprintf(stderr, "warning: TODO builtin 'chr' not implemented\n");
+        fprintf(stderr, "WARNING: TODO chr\n");
+        
     } else {
         return false;
     }
@@ -105,6 +130,7 @@ void generate_node(ast_t *node) {
     static unsigned if_count = 0;
     static unsigned while_count = 0;
 
+
     if(node == NULL) {
         fprintf(stderr, "ERR: generating NULL node\n");
         return;
@@ -117,6 +143,7 @@ void generate_node(ast_t *node) {
             printf(".IFJcode26\n\n");
             printf("DEFVAR GF@$TMP1\n");
             printf("DEFVAR GF@$TMP2\n");
+            printf("DEFVAR GF@$TMP3\n");
             printf("JUMP $MAIN\n\n");
 
             list_item = node->as.program.defs;
@@ -136,7 +163,7 @@ void generate_node(ast_t *node) {
             if(node->as.func.params)
                 init_params(node->as.func.params);
             // moove all var/val declarations from this function here
-            //find_declarations(node->as.func.body);
+            find_declarations(node->as.func.body);
             // TODO name mangling
 
             generate_node(node->as.func.body);
@@ -165,6 +192,7 @@ void generate_node(ast_t *node) {
             break;
 
         case AST_CALL:
+            // check if called function is one of bultin
             if(builtin_fun(node))
                 break;
                 
@@ -173,7 +201,7 @@ void generate_node(ast_t *node) {
                 printf("PUSHS LF@%s\n", list_item->name);
                 list_item = list_item->next;
             }
-            printf("CALL node->name");
+            printf("CALL %s\n", node->name);
             break;
 
         case AST_IF:
@@ -224,7 +252,7 @@ void generate_node(ast_t *node) {
             break;
             
         case AST_ID:
-            printf("PUSHS %s\n", node->name);
+            printf("PUSHS LF@%s\n", node->name);
             break;
         
         case AST_LITERAL:
@@ -352,7 +380,9 @@ void generate_node(ast_t *node) {
             break;
 
         case AST_INT_TO_DOUBLE:
-        // TODO pupin
+        fprintf(stderr, "BAF\n");
+        generate_node(node->as.conv.operand);
+        printf("INT2FLOATS\n");
         break;
 
 //-----------------------WYKY--------------------------
