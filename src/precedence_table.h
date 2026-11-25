@@ -37,11 +37,18 @@ void s_postfix_init(stack *s_postfix);
  * @param token Next token from the parser.
  */
 void precedence_push(stack *s,stack *s_postfix, token_t token);
-
+/**
+ * @brief Is called when parser precit end of expresion.
+ * @param s Precedence stack.
+ * @param s_postfix Derivation stack (output).
+ */
 ast_t *end_of_exp(stack *s, stack *s_postfix);
 
 /**
- * @brief Pushes an already built subtree (function call, if expression) as an operand.
+ * @brief Pushes an already built subtree (if expression) as an operand.
+ * @param s Precedence stack.
+ * @param s_postfix Derivation stack (output).
+ * @param node Root ast node of IF expression.
  */
 void precedence_push_node(stack *s, stack *s_postfix, ast_t *node);
 

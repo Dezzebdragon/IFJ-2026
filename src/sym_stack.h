@@ -85,8 +85,23 @@ tdata* stack_search(tstack *s, char *k);
  */
 tdata* stack_search_global(tstack *s, char *k);
 
+/**
+ * @brief Inserts a symbol into the bottom (global) block.
+ *
+ * @param s Pointer to the stack.
+ * @param k Key of the symbol to insert.
+ * @param d Data to associate with the key.
+ * @return true on success, false if the stack is empty or allocation fails.
+ */
 bool stack_insert_global(tstack *s, char *k, tdata d);
 
+/**
+ * @brief Searches for a key in the top (current) block only.
+ *
+ * @param s Pointer to the stack.
+ * @param k Key to search for.
+ * @return Pointer to the data of the found symbol, or NULL if not found.
+ */
 tdata* stack_search_block(tstack *s, char *k);
 
 /**

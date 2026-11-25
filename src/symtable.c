@@ -4,10 +4,11 @@ Varianta: vv-BVS
 Author: Igor Lettrich (xlettri00)
 */
 
-#include "sym_table.h"
+#include "symtable.h"
 #include <stdio.h> 
 #include <stdlib.h>
 #include <string.h>
+#include "error.h"
 
 void sym_init(tstack *s){
     stack_init(s);

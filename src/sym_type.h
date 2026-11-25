@@ -7,7 +7,9 @@ Author: Igor Lettrich (xlettri00)
 #define SYM_TYPE_H
 
 #include <stdbool.h>
-
+/**
+ * @brief Enum of return types
+ */
 typedef enum {
     T_UNKNOWN, 
     T_INT,
@@ -20,13 +22,18 @@ typedef enum {
     T_UNION
 } type_kind_t;
 
+/**
+ * @brief Return type structure
+ */
 typedef struct Type_t {
     type_kind_t type_kind;
     char *class_name; // only for T_CLASS, else NULL
     struct Union_elem *members; // only for T_UNION, else NULL
 } type_t;
 
-// union_elem
+/**
+ * @brief Union of type structure
+ */
 typedef struct Union_elem {
     struct Type_t *union_type;
     struct Union_elem *next;
