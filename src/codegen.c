@@ -204,7 +204,7 @@ static void find_declarations(ast_t *node) {
                 printf("DEFVAR LF@%s$%d\n", node->name, node->shadow);
             break;
         case AST_FOR:
-            printf("DEFVAR LF@i$%d\n", node->shadow);
+            printf("DEFVAR LF@%s$%d\n",  node->name, node->shadow);
             printf("DEFVAR LF@$to$%d\n", node->shadow);
             printf("DEFVAR LF@$by$%d\n", node->shadow);
         default:
@@ -361,7 +361,7 @@ void generate_node(ast_t *node) {
             int s = node->shadow;
             // i
             generate_node(node->as.for_loop.from);
-            printf("POPS LF@i$%d\n", s);
+            printf("POPS LF@%s$%d\n",  node->name, node->shadow);
             // to
             generate_node(node->as.for_loop.to);
             printf("POPS LF@$to$%d\n", s);
