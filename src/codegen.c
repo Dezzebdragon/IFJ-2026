@@ -13,6 +13,20 @@ Author: Adam Krčmář (xkrcmaa00)
 #include "stdlib.h"
 #include "error.h"
 
+static const char *const builtin_names[] = {
+    "readLine",
+    "readInt",
+    "readDouble",
+    "readBoolean",
+    "print",
+    "toStr",
+    "toInt",
+    "strLength",
+    "subStr",
+    "ord",
+    "chr",
+};
+
 static ast_t *program_root = NULL;
 static const char **declared = NULL;
 static size_t declared_cnt = 0;
@@ -163,96 +177,14 @@ static void emit_pattern(ast_t *pat, const char *fail) {
     }
 }
 
-void init_params(ast_t *node) {
+static void init_params(ast_t *node) {
     declare_var(node->name);
     if(node->next)
         init_params(node->next);
     printf("POPS LF@%s\n", node->name);
 }
 
-bool builtin_fun(ast_t *node)
-{
-    static unsigned bool2str_count = 0;
-    fprintf(stderr, "DEBUG: builtin %s\n", node->name);
-
-    if (node->name == NULL) {
-        return false;
-    }
-
-    if (strcmp(node->name, "print") == 0) {
-        generate_node(node->as.call.args);
-        printf("POPS GF@$TMP1\n");
-        printf("WRITE GF@$TMP1\n");
-
-    } else if (strcmp(node->name, "readLine") == 0) {
-        printf("READ GF@$TMP1 string\n");
-        printf("PUSHS GF@$TMP1\n");
-
-    } else if (strcmp(node->name, "readInt") == 0) {
-        printf("READ GF@$TMP1 int\n");
-        printf("PUSHS GF@$TMP1\n");
-
-    } else if (strcmp(node->name, "readDouble") == 0) {
-        printf("READ GF@$TMP1 float\n");
-        printf("PUSHS GF@$TMP1\n");
-
-    } else if (strcmp(node->name, "readBoolean") == 0) {
-        printf("READ GF@$TMP1 bool\n");
-        printf("PUSHS GF@$TMP1\n");
-    
-    } else if (strcmp(node->name, "readIntMaybe") == 0) {
-        printf("READ GF@$TMP1 int\n"); // nil@nil on bad input / EOF is the Unit value ()
-        printf("PUSHS GF@$TMP1\n");
-
-    } else if (strcmp(node->name, "readDoubleMaybe") == 0) {
-        printf("READ GF@$TMP1 float\n");
-        printf("PUSHS GF@$TMP1\n");
-
-    } else if (strcmp(node->name, "toStr") == 0) {
-        generate_node(node->as.call.args);
-        switch(node->as.func.params->type->type_kind) {
-            case T_INT: printf("INT2STRS\n"); break;
-            case T_DOUBLE: printf("FLOAT2STRS\n"); break;
-            case T_STRING: break;
-            case T_UNIT: printf("POPS GF$TMP1\nPUSHS string@()\n"); break;
-            case T_BOOL:
-                printf("PUSHS bool@true\n");
-                printf("JUMPIFNEQS $FALSE$%d\n", bool2str_count);
-                printf("PUSHS string@true\n");
-                printf("JUMP $ENDBOOL$%d\n", bool2str_count);
-                printf("LABEL $FALSE$%d\n", bool2str_count);
-                printf("PUSHS string@false\n");
-                printf("LABEL $ENDBOOL$%d\n", bool2str_count);
-                bool2str_count++;
-                break;
-            default: break;
-        }
-
-    } else if (strcmp(node->name, "toInt") == 0) {
-        printf("FLOAT2INTS\n");
-
-    } else if (strcmp(node->name, "strLength") == 0) {
-        printf("POPS GF@$TMP1\n");
-        printf("STRLEN GF@$TMP2 GF@$TMP1\n");
-        printf("PUSHS GF@$TMP2\n");
-
-    } else if (strcmp(node->name, "subStr") == 0) {
-        fprintf(stderr, "WARNING: TODO subStr\n");
-        
-    } else if (strcmp(node->name, "ord") == 0) {
-        fprintf(stderr, "WARNING: TODO ord\n");
-        
-    } else if (strcmp(node->name, "chr") == 0) {
-        fprintf(stderr, "WARNING: TODO chr\n");
-        
-    } else {
-        return false;
-    }
-
-    return true;
-}
-
-void find_declarations(ast_t *node) {
+static void find_declarations(ast_t *node) {
     if(node == NULL)
         return;
 
@@ -276,11 +208,16 @@ void find_declarations(ast_t *node) {
     }
 }
 
+
+// main function of codegen
 void generate_node(ast_t *node) {
     ast_t *list_item;
+    static used_builtin_t used_builtins = {0};
+
     static unsigned if_count = 0;
     static unsigned while_count = 0;
     static unsigned match_count = 0;
+    static unsigned and_or_count = 0;
 
 
     if(node == NULL) {
@@ -304,6 +241,8 @@ void generate_node(ast_t *node) {
                 generate_node(list_item);
                 list_item = list_item->next;
             }
+
+            generate_builtin_func(used_builtins);
             break;
 
         case AST_FUNC_DEF:
@@ -360,9 +299,13 @@ void generate_node(ast_t *node) {
                 printf("PUSHS GF@$TMP3\n");
                 break;
             }
-            if(builtin_fun(node))
-                break;
-
+            
+            //check if func is builtin
+            for(short idx = 0; idx < BUILTIN_COUNT; idx++) {
+                if(strcmp(node->name, builtin_names[idx]) == 0)
+                    used_builtins[idx] = true;
+            }
+            
             for(list_item = node->as.call.args; list_item; list_item = list_item->next)
                 generate_node(list_item);
             printf("CALL %s\n", node->name);
@@ -374,7 +317,7 @@ void generate_node(ast_t *node) {
             if_count++;
             if(node->as.if_node.else_node == NULL) {
                 generate_node(node->as.if_node.cond);
-                printf("PUSHS bool@false\n"); // muze vyhodnocovat i int jak v c?
+                printf("PUSHS bool@false\n");
                 printf("JUMPIFEQS ENDIF$%d\n", if_loc);
                 generate_node(node->as.if_node.then_node);
                 printf("LABEL ENDIF$%d\n", if_loc);
@@ -466,6 +409,8 @@ void generate_node(ast_t *node) {
                     break;
                 case TOK_MINUS:
                     printf("PUSHS int@-1\n");
+                    if(node->as.unop.operand->type->type_kind == T_DOUBLE)
+                        printf("INT2FLOATS\n");
                     printf("MULS\n");
                     break;
                 default:
@@ -475,6 +420,32 @@ void generate_node(ast_t *node) {
             break;
 
         case AST_BINOP:
+            // and, or need to short-circuit -- cannot generate both operands
+            if(node->as.binop.op == TOK_AND) {
+                unsigned id = and_or_count++;
+                generate_node(node->as.binop.left);
+                printf("PUSHS bool@false\n");
+                printf("JUMPIFEQS $AND$FALSE$%u\n", id);   // left == false -> přeskoč right
+                generate_node(node->as.binop.right);
+                printf("JUMP $AND$END$%u\n", id);
+                printf("LABEL $AND$FALSE$%u\n", id);
+                printf("PUSHS bool@false\n");
+                printf("LABEL $AND$END$%u\n", id);
+                break;
+            }
+            if(node->as.binop.op == TOK_OR_2) {
+                unsigned id = and_or_count++;
+                generate_node(node->as.binop.left);
+                printf("PUSHS bool@true\n");
+                printf("JUMPIFEQS $OR$TRUE$%u\n", id);     // left == true -> přeskoč right
+                generate_node(node->as.binop.right);
+                printf("JUMP $OR$END$%u\n", id);
+                printf("LABEL $OR$TRUE$%u\n", id);
+                printf("PUSHS bool@true\n");
+                printf("LABEL $OR$END$%u\n", id);
+                break;
+            }
+
             generate_node(node->as.binop.left);
             generate_node(node->as.binop.right);
             switch (node->as.binop.op)
@@ -536,12 +507,6 @@ void generate_node(ast_t *node) {
             case TOK_NOT_EQ:
                 printf("EQS\n");
                 printf("NOTS\n");
-                break;
-            case TOK_AND:
-                printf("ANDS\n");
-                break;
-            case TOK_OR_2:
-                printf("ORS\n");
                 break;
             default:
                 fprintf(stderr, "WARNING: BinOp %d not yet supported", node->as.binop.op);
