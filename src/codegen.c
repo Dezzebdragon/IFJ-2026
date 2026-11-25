@@ -28,10 +28,11 @@ static const char *const builtin_names[] = {
 };
 
 static ast_t *program_root = NULL;
+/*
 static const char **declared = NULL;
 static size_t declared_cnt = 0;
 static size_t declared_cap = 0;
-/*
+
 static void declared_reset(void) {
     declared_cnt = 0;
 }
@@ -186,13 +187,9 @@ static void init_params(ast_t *node) {
     printf("POPS LF@%s$%d\n", node->name, node->shadow);
 }
 
-static void find_declarations(ast_t *node, unsigned for_reset_count, bool for_reset) {
-    static unsigned for_count = 0;
+static void find_declarations(ast_t *node) {
     if(node == NULL)
         return;
-
-    if(for_reset)
-        for_count = for_reset_count;
 
     switch(node->kind) {
         case AST_VAL:
@@ -207,17 +204,16 @@ static void find_declarations(ast_t *node, unsigned for_reset_count, bool for_re
                 printf("DEFVAR LF@%s$%d\n", node->name, node->shadow);
             break;
         case AST_FOR:
-            printf("DEFVAR LF@$i$%d\n", for_count);
-            printf("DEFVAR LF@$to$%d\n", for_count);
-            printf("DEFVAR LF@$by$%d\n", for_count);
-            for_count++;
+            printf("DEFVAR LF@i$%d\n", node->shadow);
+            printf("DEFVAR LF@$to$%d\n", node->shadow);
+            printf("DEFVAR LF@$by$%d\n", node->shadow);
         default:
             break;
     }
 
     for(int i = 0; i < AST_MAX_CHILDREN; i++) {
         for(ast_t *c = ast_child(node, i); c; c = c->next)
-            find_declarations(c, 0, 0);
+            find_declarations(c);
     }
 }
 
@@ -230,7 +226,6 @@ void generate_node(ast_t *node) {
 
     static unsigned if_count = 0;
     static unsigned while_count = 0;
-    static unsigned for_count = 0;
     static unsigned match_count = 0;
     static unsigned and_or_count = 0;
 
@@ -271,8 +266,7 @@ void generate_node(ast_t *node) {
             if(node->as.func.params)
                 init_params(node->as.func.params);
             // moove all var/val declarations from this function here
-            find_declarations(node->as.func.body, for_count, 1);
-            // TODO name mangling
+            find_declarations(node->as.func.body);
 
             generate_node(node->as.func.body);
   
@@ -364,30 +358,30 @@ void generate_node(ast_t *node) {
             break;
 
         case AST_FOR:
-        unsigned for_loc = for_count++;
+            int s = node->shadow;
             // i
             generate_node(node->as.for_loop.from);
-            printf("POPS LF@$i$%d\n", for_loc);
+            printf("POPS LF@i$%d\n", s);
             // to
             generate_node(node->as.for_loop.to);
-            printf("POPS LF@$to$%d\n", for_loc);
+            printf("POPS LF@$to$%d\n", s);
             // by
             if(node->as.for_loop.step) {
                 generate_node(node->as.for_loop.step);
-                printf("POPS LF@$by$%d\n", for_loc);
+                printf("POPS LF@$by$%d\n", s);
             }
             else
-                printf("MOVE LF@$by$%d int@1\n", for_loc);
+                printf("MOVE LF@$by$%d int@1\n", s);
             // check if i == to
-            printf("JUMPIFEQ ENDFOR$%d LF@$i$%d LF@$to$%d\n", for_loc, for_loc, for_loc);
+            printf("JUMPIFEQ ENDFOR$%d LF@i$%d LF@$to$%d\n", s, s, s);
             // body
-            printf("LABEL FOR$%d\n", for_loc);
+            printf("LABEL FOR$%d\n", s);
             generate_node(node->as.for_loop.body);
             // increment i by step
-            printf("ADD LF@$i$%d LF@$i$%d LF@$by$%d\n", for_loc, for_loc, for_loc);
+            printf("ADD LF@i$%d LF@i$%d LF@$by$%d\n", s, s, s);
             // check if i == to
-            printf("JUMPIFNEQ FOR$%d LF@$i$%d LF@$to$%d\n", for_loc, for_loc, for_loc);
-            printf("LABEL ENDFOR$%d\n", for_loc);
+            printf("JUMPIFNEQ FOR$%d LF@i$%d LF@$to$%d\n", s, s, s);
+            printf("LABEL ENDFOR$%d\n", s);
             
             break;
 

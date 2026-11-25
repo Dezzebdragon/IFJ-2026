@@ -840,6 +840,7 @@ static type_t *sem_func(ast_t *f){
 }
 
 static type_t *sem_for(ast_t *n){
+    n->shadow = shadow_cnt;
 
     type_t *from = sem_analyze(n->as.for_loop.from);
     type_t *to = sem_analyze(n->as.for_loop.to);
