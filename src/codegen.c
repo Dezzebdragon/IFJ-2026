@@ -161,17 +161,16 @@ static void emit_pattern(ast_t *pat, const char *fail) {
 
         case AST_CASE_TYPED:
             emit_type_test(pat->type, fail);
-            printf("MOVE LF@%s GF@$TMP1\n", pat->name);
+            printf("MOVE LF@%s$%d GF@$TMP1\n", pat->name, pat->shadow);   // was LF@%s
             break;
 
-        case AST_CASE_CLASS: {
+        case AST_CASE_CLASS:
             type_t cls_type = { T_CLASS, pat->name, NULL };
             emit_type_test(&cls_type, fail);
             int slot = 1;
             for(ast_t *f = pat->as.class.fields; f; f = f->next, slot++)
-                printf("ARRAYGET LF@%s GF@$TMP1 int@%d\n", f->name, slot);
+                printf("ARRAYGET LF@%s$%d GF@$TMP1 int@%d\n", f->name, f->shadow, slot);  // was LF@%s
             break;
-        }
 
         default:
             fprintf(stderr, "ERR: node kind %d is not a pattern\n", pat->kind);
@@ -200,8 +199,7 @@ static void find_declarations(ast_t *node) {
             break;
         case AST_CASE_CLASS:
             for(ast_t *f = node->as.class.fields; f; f = f->next)
-                //declare_var(f->name);
-                printf("DEFVAR LF@%s$%d\n", node->name, node->shadow);
+                printf("DEFVAR LF@%s$%d\n", f->name, f->shadow);
             break;
         case AST_FOR:
             printf("DEFVAR LF@%s$%d\n",  node->name, node->shadow);
@@ -514,7 +512,7 @@ void generate_node(ast_t *node) {
                 unsigned id = and_or_count++;
                 generate_node(node->as.binop.left);
                 printf("PUSHS bool@false\n");
-                printf("JUMPIFEQS $AND$FALSE$%u\n", id);   // left == false -> přeskoč right
+                printf("JUMPIFEQS $AND$FALSE$%u\n", id);
                 generate_node(node->as.binop.right);
                 printf("JUMP $AND$END$%u\n", id);
                 printf("LABEL $AND$FALSE$%u\n", id);
@@ -526,7 +524,7 @@ void generate_node(ast_t *node) {
                 unsigned id = and_or_count++;
                 generate_node(node->as.binop.left);
                 printf("PUSHS bool@true\n");
-                printf("JUMPIFEQS $OR$TRUE$%u\n", id);     // left == true -> přeskoč right
+                printf("JUMPIFEQS $OR$TRUE$%u\n", id);
                 generate_node(node->as.binop.right);
                 printf("JUMP $OR$END$%u\n", id);
                 printf("LABEL $OR$TRUE$%u\n", id);
