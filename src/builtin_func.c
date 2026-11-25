@@ -77,6 +77,7 @@
             "WRITE LF@value\n"
             "LABEL $print$end\n"
             "POPFRAME\n"
+            "PUSHS nil@nil\n"
             "RETURN\n\n");
 
     /* toStr(value: Any): String */
