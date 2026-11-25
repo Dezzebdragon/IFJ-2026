@@ -10,12 +10,164 @@ Author: Adam Krčmář (xkrcmaa00)
 #include "stdio.h"
 #include "stdbool.h"
 #include "string.h"
+#include "stdlib.h"
+#include "error.h"
+
+static ast_t *program_root = NULL;
+static const char **declared = NULL;
+static size_t declared_cnt = 0;
+static size_t declared_cap = 0;
+
+static void declared_reset(void) {
+    declared_cnt = 0;
+}
+
+static void declare_var(const char *name) {
+    for(size_t i = 0; i < declared_cnt; i++) {
+        if(strcmp(declared[i], name) == 0)
+            return;
+    }
+    if(declared_cnt == declared_cap) {
+        size_t cap = declared_cap ? declared_cap * 2 : 16;
+        const char **tmp = realloc(declared, cap * sizeof *tmp);
+        if(tmp == NULL) {
+            fprintf(stderr, "ERR: memory allocation failed in declare_var\n");
+            exit(ERR_INTERNAL);
+        }
+        declared = tmp;
+        declared_cap = cap;
+    }
+    declared[declared_cnt++] = name;
+    printf("DEFVAR LF@%s\n", name);
+}
+
+static ast_t *class_def_find(const char *name) {
+    if(name == NULL || program_root == NULL)
+        return NULL;
+    for(ast_t *d = program_root->as.program.defs; d; d = d->next) {
+        if(d->kind == AST_CLASS_DEF && strcmp(d->name, name) == 0)
+            return d;
+    }
+    return NULL;
+}
+
+static int class_field_slot(ast_t *cls, const char *field) {
+    int slot = 1;
+    for(ast_t *p = cls->as.class_def.params; p; p = p->next, slot++) {
+        if(strcmp(p->name, field) == 0)
+            return slot;
+    }
+    return -1;
+}
+
+static void emit_const(ast_t *lit) {
+    switch(lit->type->type_kind) {
+        case T_INT:
+            printf("int@%d", lit->as.literal.value.i);
+            break;
+        case T_DOUBLE:
+            printf("float@%a", lit->as.literal.value.d);
+            break;
+        case T_BOOL:
+            printf("bool@%s", lit->as.literal.value.i ? "true" : "false");
+            break;
+        case T_STRING:
+            printf("string@");
+            for(const unsigned char *s = (const unsigned char *)lit->as.literal.value.s.data; *s; s++) {
+                if(*s <= 32 || *s == 35 || *s == 92)
+                    printf("\\%03d", *s);
+                else
+                    putchar(*s);
+            }
+            break;
+        default:
+            printf("nil@nil");
+            break;
+    }
+}
+
+static void emit_runtime_type(const char *rt, const char *fail) {
+    printf("TYPE GF@$TMP2 GF@$TMP1\n");
+    printf("JUMPIFNEQ %s GF@$TMP2 string@%s\n", fail, rt);
+}
+
+static void emit_type_test(type_t *t, const char *fail) {
+    static unsigned union_count = 0;
+
+    if(t == NULL)
+        return;
+
+    switch(t->type_kind) {
+        case T_INT:    emit_runtime_type("int", fail);    break;
+        case T_DOUBLE: emit_runtime_type("float", fail);  break;
+        case T_STRING: emit_runtime_type("string", fail); break;
+        case T_BOOL:   emit_runtime_type("bool", fail);   break;
+        case T_UNIT:   emit_runtime_type("nil", fail);    break;
+        case T_CLASS:
+            // arrays are only used for case classes, the tag tells which one
+            emit_runtime_type("array", fail);
+            printf("ARRAYGET GF@$TMP2 GF@$TMP1 int@0\n");
+            printf("JUMPIFNEQ %s GF@$TMP2 string@%s\n", fail, t->class_name);
+            break;
+        case T_UNION: {
+            // matches if any member matches
+            unsigned id = union_count++;
+            unsigned k = 0;
+            char next[48];
+            for(union_elem *m = t->members; m; m = m->next, k++) {
+                snprintf(next, sizeof next, "$UNION$%u$%u", id, k);
+                emit_type_test(m->union_type, next);
+                printf("JUMP $UNION$%u$OK\n", id);
+                printf("LABEL %s\n", next);
+            }
+            printf("JUMP %s\n", fail);
+            printf("LABEL $UNION$%u$OK\n", id);
+            break;
+        }
+        default: // T_ANY: always matches
+            break;
+    }
+}
+
+static void emit_pattern(ast_t *pat, const char *fail) {
+    switch(pat->kind) {
+        case AST_CASE_SINK:
+            break;
+
+        case AST_CASE_LITERAL:
+            // EQ/JUMPIFNEQ on different types is a runtime error, so check the type first
+            if(pat->type->type_kind != T_UNIT)
+                emit_type_test(pat->type, fail);
+            printf("JUMPIFNEQ %s GF@$TMP1 ", fail);
+            emit_const(pat);
+            printf("\n");
+            break;
+
+        case AST_CASE_TYPED:
+            emit_type_test(pat->type, fail);
+            printf("MOVE LF@%s GF@$TMP1\n", pat->name);
+            break;
+
+        case AST_CASE_CLASS: {
+            type_t cls_type = { T_CLASS, pat->name, NULL };
+            emit_type_test(&cls_type, fail);
+            int slot = 1;
+            for(ast_t *f = pat->as.class.fields; f; f = f->next, slot++)
+                printf("ARRAYGET LF@%s GF@$TMP1 int@%d\n", f->name, slot);
+            break;
+        }
+
+        default:
+            fprintf(stderr, "ERR: node kind %d is not a pattern\n", pat->kind);
+            break;
+    }
+}
 
 void init_params(ast_t *node) {
-    printf("DEFVAR LF@%s\n", node->name);
+    declare_var(node->name);
     if(node->next)
         init_params(node->next);
-    printf("POPS %s\n", node->name);
+    printf("POPS LF@%s\n", node->name);
 }
 
 bool builtin_fun(ast_t *node)
@@ -47,18 +199,27 @@ bool builtin_fun(ast_t *node)
     } else if (strcmp(node->name, "readBoolean") == 0) {
         printf("READ GF@$TMP1 bool\n");
         printf("PUSHS GF@$TMP1\n");
+    
+    } else if (strcmp(node->name, "readIntMaybe") == 0) {
+        printf("READ GF@$TMP1 int\n"); // nil@nil on bad input / EOF is the Unit value ()
+        printf("PUSHS GF@$TMP1\n");
+
+    } else if (strcmp(node->name, "readDoubleMaybe") == 0) {
+        printf("READ GF@$TMP1 float\n");
+        printf("PUSHS GF@$TMP1\n");
 
     } else if (strcmp(node->name, "toStr") == 0) {
+        generate_node(node->as.call.args);
         switch(node->as.func.params->type->type_kind) {
-            case T_INT: printf("INT2STRS"); break;
-            case T_DOUBLE: printf("DOUBLE2STRS"); break;
+            case T_INT: printf("INT2STRS\n"); break;
+            case T_DOUBLE: printf("FLOAT2STRS\n"); break;
             case T_STRING: break;
-            case T_UNIT: printf("POPS $TMP1\nPUSHS string@nil\n"); break;
+            case T_UNIT: printf("POPS GF$TMP1\nPUSHS string@()\n"); break;
             case T_BOOL:
                 printf("PUSHS bool@true\n");
-                printf("JMPIFNEQS $FALSE$%d\n", bool2str_count);
+                printf("JUMPIFNEQS $FALSE$%d\n", bool2str_count);
                 printf("PUSHS string@true\n");
-                printf("JMP $ENDBOOL$%d\n", bool2str_count);
+                printf("JUMP $ENDBOOL$%d\n", bool2str_count);
                 printf("LABEL $FALSE$%d\n", bool2str_count);
                 printf("PUSHS string@false\n");
                 printf("LABEL $ENDBOOL$%d\n", bool2str_count);
@@ -92,36 +253,26 @@ bool builtin_fun(ast_t *node)
 }
 
 void find_declarations(ast_t *node) {
+    if(node == NULL)
+        return;
 
-    fprintf(stderr, "DEBUG: Finding declarations in %d node \n", node->kind);
-
-    ast_t *list_item;
     switch(node->kind) {
-        case AST_BLOCK:
-            list_item = node->as.block.stmts;
-            while(list_item) {
-                find_declarations(list_item);
-                list_item = list_item->next;
-            }
-            break;
-        case AST_WHILE:
-            find_declarations(node->as.loop.body);
-            break;
-        case AST_FOR:
-            // TODO kde jeste ve scale ve for loop jde deklarovat promenna?
-            find_declarations(node->as.for_loop.body);
-            break;
-        case AST_IF:
-            find_declarations(node->as.if_node.then_node);
-            find_declarations(node->as.if_node.else_node);
-            break;
         case AST_VAL:
         case AST_VAR:
-            printf("DEFVAR LF@%s\n", node->name);
+        case AST_CASE_TYPED:
+            declare_var(node->name);
+            break;
+        case AST_CASE_CLASS:
+            for(ast_t *f = node->as.class.fields; f; f = f->next)
+                declare_var(f->name);
             break;
         default:
-        // var declaration cannot be here
-        return;
+            break;
+    }
+
+    for(int i = 0; i < AST_MAX_CHILDREN; i++) {
+        for(ast_t *c = ast_child(node, i); c; c = c->next)
+            find_declarations(c);
     }
 }
 
@@ -129,6 +280,7 @@ void generate_node(ast_t *node) {
     ast_t *list_item;
     static unsigned if_count = 0;
     static unsigned while_count = 0;
+    static unsigned match_count = 0;
 
 
     if(node == NULL) {
@@ -140,6 +292,7 @@ void generate_node(ast_t *node) {
 
     switch(node->kind) {
         case AST_PROGRAM:
+            program_root = node;
             printf(".IFJcode26\n\n");
             printf("DEFVAR GF@$TMP1\n");
             printf("DEFVAR GF@$TMP2\n");
@@ -160,6 +313,7 @@ void generate_node(ast_t *node) {
                 printf("LABEL %s\n", node->name);
             printf("CREATEFRAME\n");
             printf("PUSHFRAME\n");
+            declared_reset();
             if(node->as.func.params)
                 init_params(node->as.func.params);
             // moove all var/val declarations from this function here
@@ -191,18 +345,29 @@ void generate_node(ast_t *node) {
             generate_node(node->as.ass.value);
             break;
 
-        case AST_CALL:
-            // check if called function is one of bultin
+        case AST_CALL: {
+            ast_t *cls = class_def_find(node->name);
+            if(cls) {
+                int fields = ast_list_len(cls->as.class_def.params);
+                for(list_item = node->as.call.args; list_item; list_item = list_item->next)
+                    generate_node(list_item);
+                printf("NEWARRAY GF@$TMP3 int@%d\n", fields + 1);
+                printf("ARRAYSET GF@$TMP3 int@0 string@%s\n", cls->name); // tag
+                for(int slot = fields; slot >= 1; slot--) { // last argument is on top
+                    printf("POPS GF@$TMP1\n");
+                    printf("ARRAYSET GF@$TMP3 int@%d GF@$TMP1\n", slot);
+                }
+                printf("PUSHS GF@$TMP3\n");
+                break;
+            }
             if(builtin_fun(node))
                 break;
-                
-            list_item = node->as.call.args;
-            while(list_item) {
-                printf("PUSHS LF@%s\n", list_item->name);
-                list_item = list_item->next;
-            }
+
+            for(list_item = node->as.call.args; list_item; list_item = list_item->next)
+                generate_node(list_item);
             printf("CALL %s\n", node->name);
             break;
+        }
 
         case AST_IF:
             unsigned if_loc = if_count;
@@ -219,7 +384,7 @@ void generate_node(ast_t *node) {
                 printf("PUSHS bool@false\n");
                 printf("JUMPIFEQS ELSE$%d\n", if_loc);
                 generate_node(node->as.if_node.then_node);
-                printf("JMUP ENDIF$%d\n", if_loc);
+                printf("JUMP ENDIF$%d\n", if_loc);
                 printf("LABEL ELSE$%d\n", if_loc);
                 generate_node(node->as.if_node.else_node);
                 printf("LABEL ENDIF$%d\n", if_loc);
@@ -325,7 +490,12 @@ void generate_node(ast_t *node) {
                 break;
             case TOK_PLUS:
                 if(node->as.binop.left->type->type_kind == T_STRING)
-                    fprintf(stderr, "WARNING: TODO concat\n");
+                {
+                    printf("POPS GF@$TMP2\n");
+                    printf("POPS GF@$TMP1\n");
+                    printf("CONCAT GF@$TMP3 GF@$TMP1 GF@$TMP2\n");
+                    printf("PUSHS GF@$TMP3\n");
+                }
                 else
                     printf("ADDS\n");
                 break;
@@ -365,7 +535,7 @@ void generate_node(ast_t *node) {
                 break;
             case TOK_NOT_EQ:
                 printf("EQS\n");
-                printf("NOT\n");
+                printf("NOTS\n");
                 break;
             case TOK_AND:
                 printf("ANDS\n");
@@ -392,27 +562,62 @@ void generate_node(ast_t *node) {
         case AST_CLASS_DEF:
         break;
 
-        case AST_MATCH:
-        break;
+        case AST_MATCH: {
+        unsigned match_loc = match_count++;
+        unsigned case_no = 0;
+        char fail[48];
+        generate_node(node->as.match.value);
 
-        case AST_CASE:
-        break;
+            for(list_item = node->as.match.cases; list_item; list_item = list_item->next) {
+                ast_t *pat = list_item->as.case_node.pattern;
+                ast_t *guard = list_item->as.case_node.guard;
+                snprintf(fail, sizeof fail, "$CASE$%u$%u", match_loc, case_no + 1);
 
-        case AST_MEMBER:
+                printf("LABEL $CASE$%u$%u\n", match_loc, case_no);
+                printf("POPS GF@$TMP1\n");
+                printf("PUSHS GF@$TMP1\n");
+                emit_pattern(pat, fail);
+
+                if(guard) {
+                    generate_node(guard);
+                    printf("PUSHS bool@false\n");
+                    printf("JUMPIFEQS %s\n", fail);
+                }
+
+                printf("POPS GF@$TMP3\n"); // drop the matched value
+                generate_node(list_item->as.case_node.body);
+                printf("JUMP $ENDMATCH$%u\n", match_loc);
+                case_no++;
+            }
+
+            printf("LABEL $CASE$%u$%u\n", match_loc, case_no);
+            printf("LABEL $ENDMATCH$%u\n", match_loc);
+            break;
+        }
+
+        case AST_MEMBER: {
+        // p.x : read attribute x from the class array
+        ast_t *obj = node->as.member.object;
+        ast_t *cls = (obj->type != NULL) ? class_def_find(obj->type->class_name) : NULL;
+        int slot = cls ? class_field_slot(cls, node->name) : -1;
+        if(slot < 0) {
+            fprintf(stderr, "ERR: unknown attribute %s\n", node->name);
+            break;
+        }
+        generate_node(obj);
+        printf("POPS GF@$TMP1\n");
+        printf("ARRAYGET GF@$TMP2 GF@$TMP1 int@%d\n", slot);
+        printf("PUSHS GF@$TMP2\n");
         break;
+    }
         
-        // patterns inside case
+        case AST_CASE:
         case AST_CASE_LITERAL:
-        break;
-
         case AST_CASE_TYPED:
-        break;
-
         case AST_CASE_CLASS:
-        break;
-
         case AST_CASE_SINK:
-        break;
+            fprintf(stderr, "ERR: case/pattern node %d should be handled by AST_MATCH\n", node->kind);
+            break;
         
         default:
             fprintf(stderr, "WARNING: AST node kind %d not yet supported\n", node->kind);
