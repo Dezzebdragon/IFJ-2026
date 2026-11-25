@@ -358,6 +358,7 @@ void generate_node(ast_t *node) {
             break;
 
         case AST_FOR:
+            /*
             int s = node->shadow;
             // i
             generate_node(node->as.for_loop.from);
@@ -382,7 +383,62 @@ void generate_node(ast_t *node) {
             // check if i == to
             printf("JUMPIFNEQ FOR$%d LF@i$%d LF@$to$%d\n", s, s, s);
             printf("LABEL ENDFOR$%d\n", s);
-            
+            break;
+            */
+            const char *v = node->name;
+            int s = node->shadow;
+            ast_t *step = node->as.for_loop.step;
+            bool incl = node->as.for_loop.inclusive;
+            const char *exit_val = incl ? "true" : "false";
+
+            // from, to, step: evaluated exactly once, left to right
+            generate_node(node->as.for_loop.from);
+            printf("POPS LF@%s$%d\n", v, s);
+            generate_node(node->as.for_loop.to);
+            printf("POPS LF@$to$%d\n", s);
+            if(step) {
+                generate_node(step);
+                printf("POPS LF@$by$%d\n", s);
+                // step == 0 -> runtime error 40
+                printf("JUMPIFNEQ $FOR$STEPOK$%d LF@$by$%d int@0\n", s, s);
+                printf("EXIT int@40\n");
+                printf("LABEL $FOR$STEPOK$%d\n", s);
+            }
+            else
+                printf("MOVE LF@$by$%d int@1\n", s);
+
+            printf("LABEL $FOR$%d\n", s);
+
+            // loop condition
+            if(step) {
+                printf("GT GF@$TMP1 LF@$by$%d int@0\n", s);
+                printf("JUMPIFEQ $FOR$NEG$%d GF@$TMP1 bool@false\n", s);
+            }
+            // positive step: to -> exit when i > to, until -> exit when !(i < to)
+            printf("%s GF@$TMP1 LF@%s$%d LF@$to$%d\n", incl ? "GT" : "LT", v, s, s);
+            printf("JUMPIFEQ $ENDFOR$%d GF@$TMP1 bool@%s\n", s, exit_val);
+            if(step) {
+                printf("JUMP $FOR$BODY$%d\n", s);
+                // negative step: to -> exit when i < to, until -> exit when !(i > to)
+                printf("LABEL $FOR$NEG$%d\n", s);
+                printf("%s GF@$TMP1 LF@%s$%d LF@$to$%d\n", incl ? "LT" : "GT", v, s, s);
+                printf("JUMPIFEQ $ENDFOR$%d GF@$TMP1 bool@%s\n", s, exit_val);
+                printf("LABEL $FOR$BODY$%d\n", s);
+            }
+
+            // guards: any false guard skips the body, but still increments
+            for(ast_t *g = node->as.for_loop.guards; g; g = g->next) {
+                generate_node(g);
+                printf("PUSHS bool@false\n");
+                printf("JUMPIFEQS $FOR$NEXT$%d\n", s);
+            }
+
+            generate_node(node->as.for_loop.body);
+
+            printf("LABEL $FOR$NEXT$%d\n", s);
+            printf("ADD LF@%s$%d LF@%s$%d LF@$by$%d\n", v, s, v, s, s);
+            printf("JUMP $FOR$%d\n", s);
+            printf("LABEL $ENDFOR$%d\n", s);
             break;
 
         case AST_VAL: // declarations handled at the beginning of function
