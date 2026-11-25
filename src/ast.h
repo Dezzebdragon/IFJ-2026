@@ -61,7 +61,7 @@ struct ast_t{
     sem_state_t state;
     char *name; //ID, !ID = NULL
     type_t *type; //type, return type
-    int codeid; //used by code gen 
+    int shadow; //used by code gen 
     ast_t *next; // next item in list (defs, statements, params, args, cases, guards)
 
     union{

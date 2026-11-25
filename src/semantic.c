@@ -16,6 +16,7 @@ static tstack *sym;
 static ast_t *current_function;
 static int current_block;
 static type_t sem_unit = { T_UNIT, NULL, NULL };
+static int shadow_cnt;
 
 //TYPES
 
@@ -54,6 +55,20 @@ static bool sem_has_kind(type_t *t, type_kind_t k);
 
 
 //helpers
+
+static void sem_shadow_new(ast_t *n, tdata *d){
+
+    if (n->shadow == 0)
+    {
+        n->shadow = ++shadow_cnt;
+    }
+    d->shadow = n->shadow;
+}
+
+static void sem_shadow_use(ast_t *n, tdata *d){
+
+    n->shadow = d->shadow;
+}
 
 /**
  * @brief Finds name in blocks of current function, then in global block.
@@ -551,6 +566,7 @@ static bool sem_pattern(ast_t *pat, type_t *vt){
         d.kind = SYM_VAL;
         d.state = STATE_KNOWN;
         d.type = pat->type;
+        sem_shadow_new(pat, &d);
 
         if (!sym_insert(sym, pat->name, d))
         {
@@ -607,6 +623,7 @@ static bool sem_pattern(ast_t *pat, type_t *vt){
             d.kind = SYM_VAL;
             d.state = STATE_KNOWN;
             d.type = f->type;
+            sem_shadow_new(f, &d);
 
             if (!sym_insert(sym, f->name, d))
             {
@@ -761,6 +778,7 @@ static type_t *sem_func(ast_t *f){
         d.kind = SYM_PARAM;
         d.state = STATE_KNOWN;
         d.type = p->type;
+        sem_shadow_new(p, &d);
 
         if (!sym_insert(sym, p->name, d))
         {
@@ -877,6 +895,7 @@ static type_t *sem_for(ast_t *n){
     d.kind = SYM_VAL;
     d.state = STATE_KNOWN;
     d.type = &int_type;
+    sem_shadow_new(n, &d);
 
     if (!sym_insert(sym, n->name, d))
     {
@@ -1089,6 +1108,8 @@ static type_t *sem_assign(ast_t *n){
         exit_error(ERR_CONST, "assignment to immutable variable or parameter");
     }
 
+    sem_shadow_use(n, d);
+
     //type of variable is fixed
     n->as.ass.value = sem_fit(d->type, n->as.ass.value, ERR_TYPE, "assigned value has wrong type");
 
@@ -1214,6 +1235,7 @@ static type_t *sem_val(ast_t *n){
     }
     d.state = STATE_KNOWN;
     d.type = n->type;
+    sem_shadow_new(n, &d);
 
     if (!sym_insert(sym, n->name, d))
     {
@@ -1469,6 +1491,7 @@ static type_t *sem_id(ast_t *n){
         exit_error(ERR_UNDEF, "undefined variable");
     }
 
+    sem_shadow_use(n, d);
     return sem_copy_type(n, d->type);
 }
 
@@ -1566,6 +1589,7 @@ void sem_analysis(ast_t *p, tstack *s){
     prog = p;
     sym = s;
     current_function = NULL;
+    shadow_cnt = 0;
     current_block = sym_block_depth(s);
 
     //type aliases and case classes first, functions use their resolved types

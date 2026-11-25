@@ -58,6 +58,9 @@ typedef struct TData{
     /* --- functions --- */
     sym_state_t state;
     param_list params;
+
+    int shadow;
+
     bool explicit_ret; // for example: if there is return in the foo, it has to have explicit return type defined in the head of foo
 } tdata;
 //------------------------------------------------------------------------
