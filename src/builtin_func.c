@@ -3,7 +3,7 @@
  #include "stdio.h"
 
  void generate_builtin_func(used_builtin_t used) {
-    printf("# builtin functions \n");
+    printf("# builtin functions\n\n");
 
     /* readLine(): String -- EOF -> "" */
     if(used[0])
@@ -219,6 +219,4 @@
             "PUSHS LF@result\n"
             "POPFRAME\n"
             "RETURN\n\n");
-
-    printf("\n");
 }
