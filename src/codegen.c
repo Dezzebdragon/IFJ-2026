@@ -180,10 +180,10 @@ static void emit_pattern(ast_t *pat, const char *fail) {
 
 static void init_params(ast_t *node) {
     //declare_var(node->name);
-    printf("DEFVAR LF@%s\n", node->name);
+    printf("DEFVAR LF@%s$%d\n", node->name, node->shadow);
     if(node->next)
         init_params(node->next);
-    printf("POPS LF@%s\n", node->name);
+    printf("POPS LF@%s$%d\n", node->name, node->shadow);
 }
 
 static void find_declarations(ast_t *node, unsigned for_reset_count, bool for_reset) {
@@ -199,12 +199,12 @@ static void find_declarations(ast_t *node, unsigned for_reset_count, bool for_re
         case AST_VAR:
         case AST_CASE_TYPED:
             //declare_var(node->name);
-            printf("DEFVAR LF@%s\n", node->name);
+            printf("DEFVAR LF@%s$%d\n", node->name, node->shadow);
             break;
         case AST_CASE_CLASS:
             for(ast_t *f = node->as.class.fields; f; f = f->next)
                 //declare_var(f->name);
-                printf("DEFVAR LF@%s\n", node->name);
+                printf("DEFVAR LF@%s$%d\n", node->name, node->shadow);
             break;
         case AST_FOR:
             printf("DEFVAR LF@$i$%d\n", for_count);
@@ -395,11 +395,11 @@ void generate_node(ast_t *node) {
         case AST_VAR:
         case AST_ASSIGN:
             generate_node(node->as.ass.value);
-            printf("POPS LF@%s\n", node->name);
+            printf("POPS LF@%s$%d\n", node->name, node->shadow);
             break;
             
         case AST_ID:
-            printf("PUSHS LF@%s\n", node->name);
+            printf("PUSHS LF@%s$%d\n", node->name, node->shadow);
             break;
         
         case AST_LITERAL:
