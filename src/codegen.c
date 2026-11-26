@@ -25,6 +25,8 @@ static const char *const builtin_names[] = {
     "subStr",
     "ord",
     "chr",
+    "readIntMaybe",
+    "readDoubleMaybe",
 };
 
 static ast_t *program_root = NULL;

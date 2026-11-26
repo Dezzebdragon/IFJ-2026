@@ -220,4 +220,26 @@
             "PUSHS LF@result\n"
             "POPFRAME\n"
             "RETURN\n\n");
+
+    /* readIntMaybe(): Int | Unit -- bad input / EOF -> nil (Unit) */
+    if(used[11])
+        printf("LABEL readIntMaybe\n"
+            "CREATEFRAME\n"
+            "PUSHFRAME\n"
+            "DEFVAR LF@result\n"
+            "READ LF@result int\n"
+            "PUSHS LF@result\n"
+            "POPFRAME\n"
+            "RETURN\n\n");
+
+    /* readDoubleMaybe(): Double | Unit -- bad input / EOF -> nil (Unit) */
+    if(used[12])
+        printf("LABEL readDoubleMaybe\n"
+            "CREATEFRAME\n"
+            "PUSHFRAME\n"
+            "DEFVAR LF@result\n"
+            "READ LF@result float\n"
+            "PUSHS LF@result\n"
+            "POPFRAME\n"
+            "RETURN\n\n");
 }
