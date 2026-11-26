@@ -355,7 +355,7 @@ int main(int argc, char **argv)
     sym_init(&sym_s);
     precedence_init(&pre_s);
     s_postfix_init(&pre_p);
-    sym_inject_builtins();
+    inject_builtins();
 
     n_prog(&root);
 

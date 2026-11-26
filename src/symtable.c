@@ -4,10 +4,11 @@ Varianta: vv-BVS
 Author: Igor Lettrich (xlettri00)
 */
 
-#include "sym_table.h"
+#include "symtable.h"
 #include <stdio.h> 
 #include <stdlib.h>
 #include <string.h>
+#include "error.h"
 
 void sym_init(tstack *s){
     stack_init(s);
@@ -19,7 +20,7 @@ bool sym_insert(tstack *s, char *k, tdata d){
         s->topElem->stack_elem_data = sym_tree_insert(s->topElem->stack_elem_data, k, d);
         return true;
     } else{
-        fprintf(stderr, "Error 99"); // todo error foo
+        exit_error(ERR_INTERNAL, "Tried to insert data onto an empty stack.");
         return false;
     }
 }

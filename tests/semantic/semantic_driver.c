@@ -160,7 +160,7 @@ int main(void)
     ast_init(&prog);
     precedence_init(&pre_s);
     s_postfix_init(&pre_p);
-    sym_inject_builtins();
+    inject_builtins();
 
     n_prog(&prog);
 

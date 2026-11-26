@@ -8,6 +8,7 @@ Author: Igor Lettrich (xlettri00)
 #include <string.h>
 #include <stdio.h>
 #include "sym_tree.h"
+#include "error.h"
 
 /**
  * @brief returns height of the node
@@ -128,12 +129,14 @@ tdata* sym_tree_search(tnode *root_ptr, char *k){
 tnode* sym_create_node(char *k, tdata d){
     tnode *newPtr = malloc(sizeof(tnode));
     if(newPtr == NULL) {
-        return NULL; // error
+        exit_error(ERR_INTERNAL, "Failed to allocate new sym_tree node.");
+        return NULL; 
     }
     newPtr->key = malloc(sizeof(char) * (strlen(k) + 1));
     if(newPtr->key == NULL) {
         free(newPtr);
-        return NULL; // error
+        exit_error(ERR_INTERNAL, "Failed to allocate new sym_tree node.");
+        return NULL;
     }
     strcpy(newPtr->key, k);
     newPtr->data = d;
@@ -142,8 +145,8 @@ tnode* sym_create_node(char *k, tdata d){
     && d.type != NULL){
         free(newPtr->key);
         free(newPtr);
+        exit_error(ERR_INTERNAL, "Failed to allocate new sym_tree node.");
         return NULL;
-        // TO DO: call error
     }
     newPtr->height = 1;
     newPtr->l_ptr = NULL;
@@ -161,7 +164,7 @@ tnode* sym_tree_insert(tnode *root_ptr, char *k, tdata d){
             if(strcmp(k, root_ptr->key) > 0){
                 root_ptr->r_ptr = sym_tree_insert(root_ptr->r_ptr, k, d);
             } else{
-                fprintf(stderr, "Dupicite value.\n");
+                exit_error(ERR_INTERNAL, "Tried to insert into sym_tree with key value whitch already exists");
                 return root_ptr;
             }
         }

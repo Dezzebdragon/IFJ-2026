@@ -6,7 +6,7 @@ Author: Daniel Christopher Vuckan (xvuckad00)
 
 #include "parser.h"
 #include "semantic.h"
-#include "sym_table.h"
+#include "symtable.h"
 #include "precedence_table.h"
 #include <string.h>
 #include <stdio.h> 
@@ -47,7 +47,7 @@ void exit_error(err_code_t err, char *msg){
  * @param params types of parameters of  injected function
  * 
  */
-static void sym_add_builtin(char *name, type_t *ret, int count, const type_kind_t *params){
+static void add_builtin(char *name, type_t *ret, int count, const type_kind_t *params){
     tdata d = {0};
     d.kind = SYM_BUILTIN;
     d.state = STATE_KNOWN;
@@ -69,7 +69,7 @@ static void sym_add_builtin(char *name, type_t *ret, int count, const type_kind_
  * @brief injects all build in functions to symtable
  * @param s symtable stack
  */
-void sym_inject_builtins(){
+void inject_builtins(){
 
     //inject build in types
     type_t t_unit = { T_UNIT, NULL, NULL };
@@ -86,17 +86,17 @@ void sym_inject_builtins(){
     const type_kind_t p_substr[] = { T_STRING, T_INT, T_INT };
 
     //inject buid in functions
-    sym_add_builtin("print",&t_unit,1, p_any);
-    sym_add_builtin("readLine",&t_string, 0, NULL);
-    sym_add_builtin("readInt",&t_int,0, NULL);
-    sym_add_builtin("readDouble", &t_double, 0, NULL);
-    sym_add_builtin("toStr",&t_string, 1, p_any);
-    sym_add_builtin("toInt",&t_int,1, p_double);
-    sym_add_builtin("strLength",&t_int,1, p_string);
-    sym_add_builtin("subStr",&t_string, 3, p_substr);
-    sym_add_builtin("ord",&t_int,2, p_str_int);
-    sym_add_builtin("chr",&t_string, 1, p_int);
-    sym_add_builtin("readBoolean", &t_bool, 0, NULL);
+    add_builtin("print",&t_unit,1, p_any);
+    add_builtin("readLine",&t_string, 0, NULL);
+    add_builtin("readInt",&t_int,0, NULL);
+    add_builtin("readDouble", &t_double, 0, NULL);
+    add_builtin("toStr",&t_string, 1, p_any);
+    add_builtin("toInt",&t_int,1, p_double);
+    add_builtin("strLength",&t_int,1, p_string);
+    add_builtin("subStr",&t_string, 3, p_substr);
+    add_builtin("ord",&t_int,2, p_str_int);
+    add_builtin("chr",&t_string, 1, p_int);
+    add_builtin("readBoolean", &t_bool, 0, NULL);
 
     //readIntMaybe ret type
     type_t *int_maybe = type_create(T_UNION);
@@ -112,8 +112,8 @@ void sym_inject_builtins(){
         exit_error(ERR_INTERNAL, "failed to allocate memory for type");
     }
 
-    sym_add_builtin("readIntMaybe", int_maybe, 0, NULL);
-    sym_add_builtin("readDoubleMaybe", dbl_maybe, 0, NULL);
+    add_builtin("readIntMaybe", int_maybe, 0, NULL);
+    add_builtin("readDoubleMaybe", dbl_maybe, 0, NULL);
     
     type_free(int_maybe);
     type_free(dbl_maybe);
@@ -1044,7 +1044,6 @@ ast_t *n_jednoduchy(){
         {
             exit_error(ERR_INTERNAL, "current function missing in symtable");
         }
-        f->explicit_ret = true;
 
         //function with return must have ret type
         if (f->state != STATE_KNOWN)
@@ -1698,7 +1697,6 @@ ast_t *n_prikaz(){
         {
             exit_error(ERR_INTERNAL, "current function missing in symtable");
         }
-        f->explicit_ret = true;
 
         //function with return must have explicit return type in its head = err 6
         if (f->state != STATE_KNOWN)
@@ -2418,7 +2416,7 @@ int main(){
     s_postfix_init(&pre_p);
 
     //inject build in functions
-    sym_inject_builtins();
+    inject_builtins();
 
     //parser
     n_prog(&prog);

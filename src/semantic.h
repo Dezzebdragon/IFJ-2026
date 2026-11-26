@@ -7,7 +7,7 @@ Author: Daniel Christopher Vuckan (xvuckad00)
 #ifndef SEMANTIC_H
 #define SEMANTIC_H
 
-#include "sym_table.h"
+#include "symtable.h"
 #include "ast.h"
 
 /**

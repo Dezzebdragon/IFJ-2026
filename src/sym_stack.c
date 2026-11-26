@@ -7,6 +7,7 @@ Author: Igor Lettrich (xlettri00)
 #include "sym_stack.h"
 #include <stdio.h> 
 #include <stdlib.h>
+#include "error.h"
 
 // Stack
 static bool stack_is_empty(tstack *s){
@@ -27,7 +28,8 @@ bool stack_push(tstack* s){
     
     tstackelem *newElem = malloc(sizeof(tstackelem));
     if(newElem == NULL) {
-        return false; // error
+        exit_error(ERR_INTERNAL, "Failed to allocate new stack element.");
+        return false; 
     }
     newElem->stack_elem_data = root;
     newElem->nextElem = s->topElem;
@@ -61,7 +63,7 @@ tnode** stack_top(tstack *s){
     if(stack_is_empty(s) == false){
         return &(s->topElem->stack_elem_data);
     }
-    fprintf(stderr, "Stack is empty ! \n");
+    exit_error(ERR_INTERNAL, "Stack top operation onto an empty stack is forbiden.");
     return NULL;
 }
 

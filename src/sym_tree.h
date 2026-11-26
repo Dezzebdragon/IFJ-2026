@@ -32,15 +32,17 @@ typedef struct {
  * case classes use only SYM_UNKNOWN and SYM_KNOWN.
  */
 typedef enum {
-    STATE_UNKNOWN,   /**< the symbol is known to exist, nothing else
+    STATE_UNKNOWN,   /* the symbol is known to exist, nothing else
                        (parameters, return type, aliased type, attributes) are not known yet */
-    STATE_DEFINED,   /**< function only: name and parameters are known,
+    STATE_DEFINED,   /* function only: name and parameters are known,
                        the return type is not known yet */
-    STATE_KNOWN      /**< everything is known: name, parameters / attributes
+    STATE_KNOWN      /* everything is known: name, parameters / attributes
                        and the (return) type */
 } sym_state_t;
 
-// Symbols
+/**
+ * @brief Kind of the data
+ */
 typedef enum {
     SYM_VAR,         
     SYM_VAL,         
@@ -51,6 +53,9 @@ typedef enum {
     SYM_CLASS    
 } sym_kind_t;
 
+/**
+ * @brief Data in the BST node
+ */
 typedef struct TData{
     sym_kind_t kind;
     type_t *type; 
@@ -61,9 +66,10 @@ typedef struct TData{
 
     int shadow;
 
-    bool explicit_ret; // for example: if there is return in the foo, it has to have explicit return type defined in the head of foo
 } tdata;
-//------------------------------------------------------------------------
+/**
+ * @brief Node of BST
+ */
 typedef struct TNode{
     char *key; 
     tdata data;
@@ -92,10 +98,10 @@ void sym_tree_dispose(tnode **root_ptr);
  * @return Pointer to the data of the found node, or NULL if the key is not in the tree.
  */
 tdata* sym_tree_search(tnode *root_ptr, char *k);
-/*
-@brief allocates and creates new node in sym table tree, also inserts data and key into it. Sets its sons on NULL.
-@param pointer on key, data
-@return pointer on new node
+/**
+* @brief allocates and creates new node in sym table tree, also inserts data and key into it. Sets its sons on NULL.
+* @param pointer on key, data
+* @return pointer on new node
 */
 /**
  * @brief allocates and creates new node in sym table tree, also inserts data and key into it. Sets its sons on NULL.
@@ -105,12 +111,12 @@ tdata* sym_tree_search(tnode *root_ptr, char *k);
  * @return Pointer to the new node, or NULL if memory allocation failed.
  */
 tnode* sym_create_node(char *k, tdata d);
-/*
-@brief inserts data into tree with searched key
-@param pointer on tree, key, data
-@return if theres no data on searched key return sym_create_node
- and insters value,  if there is value on searched key returns pointer onto its node,
-  also prints "Duplicite value"
+/**
+* @brief inserts data into tree with searched key
+* @param pointer on tree, key, data
+* @return if theres no data on searched key return sym_create_node
+* and insters value,  if there is value on searched key returns pointer onto its node,
+*  also prints "Duplicite value"
 */
 /**
  * @brief Inserts a symbol into the tree and rebalances it.
