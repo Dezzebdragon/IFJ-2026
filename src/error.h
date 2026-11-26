@@ -7,7 +7,14 @@ Author: Daniel Christopher Vuckan (xvuckad00)
 #ifndef ERROR_H
 #define ERROR_H
 
-//exit codes defined in specification (section 6)
+/** 
+ * AI - Generated
+ * Model: Claude
+ * Prompt:
+ * add exit_error header to error.h and koment it with doxygen comment 
+ */
+
+
 typedef enum {
     ERR_OK       = 0,  // translation finished without error
     ERR_LEX      = 1,  // lexical error
@@ -18,7 +25,7 @@ typedef enum {
     ERR_TYPE     = 6,  // type compatibility / type inference error
     ERR_CONST    = 7,  // assignment to immutable variable or parameter
     ERR_SEM      = 10, // other semantic errors
-    ERR_INTERNAL = 99  // internal compiler error (e.g. malloc failure)
+    ERR_INTERNAL = 99  // internal compiler error
 } err_code_t;
 
 /**

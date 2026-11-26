@@ -1,14 +1,8 @@
-/**
- * @file lexer.h
- * @brief Lexical analyzer interface for the IFJ26 compiler.
- *
- *
- * Reads IFJ26 source from stdin and returns one token per get_token() call.
- * Block structure is reported as TOK_INDENT / TOK_DEDENT tokens produced
- * from a stack of open indentation widths.
- */
-
-
+/*
+Project: Implementace překladače imperativního jazyka IFJ26.
+Varianta: vv-BVS
+Author: Adam Krčmář (xkrcmaa00), Viktor  Ševčík (xsevciv00)
+*/
 
 #ifndef LEXER_H
 #define LEXER_H

@@ -127,6 +127,17 @@ static bool is_oprator(Symbols symbol){
 
 static ast_t *expr_to_sem_tree(stack *s_postfix);
 
+/** 
+ * AI - Generated
+ * Model: Claude
+ * Prompt:
+ * vo funkcii reduce_call() mi sprav cyklus na prijímanie parametrov funkcie pre funkcie vo výrazoch.
+ * Na zásobníku je volanie v tvare < FOO( E, E, E,... ( ")" uz je popnute), pričom každý parameter je E a parametre sú od
+ * seba oddelené id_comma. v cykle po kazdom parametre inkrementuj argc.
+ */
+
+
+
 // FOO ( [E (, E)*] ) --> E
 // stack: < FOO E , E , E )      arguments are on the top of s_postfix in postfix form
 static bool reduce_call(stack *s, stack *s_postfix){
@@ -345,6 +356,16 @@ void precedence_push_node(stack *s, stack *s_postfix, ast_t *node){
     }
     precedence_process(s, s_postfix, id_identifier, NO_TOKEN, node);
 }
+
+/** 
+ * AI - Generated
+ * Model: Claude
+ * Prompt:
+ * precedence_table.c sa operátor . redukuje na E . E a v expr_to_sem_tree ho potrebujem pri TOK_DOT zmeniť z AST_BINOP na správny uzol.
+ * Napíš mi preto statickú funkciu make_member(ast_t *object, ast_t *member): ak je pravý podstrom AST_ID (napr. x.length), nech vytvorí AST_MEMBER,
+ * ak je to AST_CALL (napr. x.plus(12)), ide o volanie metódy, ale ast.h sa meniť nebude a call má iba args. Príjemcu preto vlož ako prvý argument zabalený v AST_MEMBER s name == NULL, aby sa x.plus(12) dalo odlíšiť od plus(x, 12), inak vráť NULL (ako chybu).
+ */
+
 
 // object . member  ->  AST_MEMBER (x.length) or method call (x.plus(12))
 //

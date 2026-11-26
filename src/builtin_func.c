@@ -1,6 +1,18 @@
- #include "codegen.h"
+/*
+Project: Implementace překladače imperativního jazyka IFJ26.
+Varianta: vv-BVS
+Author: Adam Krčmář (xkrcmaa00)
+*/
 
+#include "codegen.h"
  #include "stdio.h"
+
+/** 
+ * AI - Generated
+ * Model: Claude
+ * Prompt:
+ * generate short comments 
+ */
 
  void generate_builtin_func(used_builtin_t used) {
     printf("# builtin functions\n\n");

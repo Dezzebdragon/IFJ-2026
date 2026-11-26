@@ -1,7 +1,7 @@
 /*
 Project: Implementace překladače imperativního jazyka IFJ26.
 Varianta: vv-BVS
-Author: Adam Krčmář (xkrcmaa00)
+Author: Adam Krčmář (xkrcmaa00), Viktor  Ševčík (xsevciv00)
 */
 
 #include "codegen.h"
@@ -30,34 +30,6 @@ static const char *const builtin_names[] = {
 };
 
 static ast_t *program_root = NULL;
-/*
-static const char **declared = NULL;
-static size_t declared_cnt = 0;
-static size_t declared_cap = 0;
-
-static void declared_reset(void) {
-    declared_cnt = 0;
-}
-
-static void declare_var(const char *name) {
-    for(size_t i = 0; i < declared_cnt; i++) {
-        if(strcmp(declared[i], name) == 0)
-            return;
-    }
-    if(declared_cnt == declared_cap) {
-        size_t cap = declared_cap ? declared_cap * 2 : 16;
-        const char **tmp = realloc(declared, cap * sizeof *tmp);
-        if(tmp == NULL) {
-            fprintf(stderr, "ERR: memory allocation failed in declare_var\n");
-            exit(ERR_INTERNAL);
-        }
-        declared = tmp;
-        declared_cap = cap;
-    }
-    declared[declared_cnt++] = name;
-    printf("DEFVAR LF@%s\n", name);
-}
-    */
 
 static ast_t *class_def_find(const char *name) {
     if(name == NULL || program_root == NULL)
@@ -358,33 +330,6 @@ void generate_node(ast_t *node) {
             break;
 
         case AST_FOR:
-            /*
-            int s = node->shadow;
-            // i
-            generate_node(node->as.for_loop.from);
-            printf("POPS LF@%s$%d\n",  node->name, node->shadow);
-            // to
-            generate_node(node->as.for_loop.to);
-            printf("POPS LF@$to$%d\n", s);
-            // by
-            if(node->as.for_loop.step) {
-                generate_node(node->as.for_loop.step);
-                printf("POPS LF@$by$%d\n", s);
-            }
-            else
-                printf("MOVE LF@$by$%d int@1\n", s);
-            // check if i == to
-            printf("JUMPIFEQ ENDFOR$%d LF@i$%d LF@$to$%d\n", s, s, s);
-            // body
-            printf("LABEL FOR$%d\n", s);
-            generate_node(node->as.for_loop.body);
-            // increment i by step
-            printf("ADD LF@i$%d LF@i$%d LF@$by$%d\n", s, s, s);
-            // check if i == to
-            printf("JUMPIFNEQ FOR$%d LF@i$%d LF@$to$%d\n", s, s, s);
-            printf("LABEL ENDFOR$%d\n", s);
-            break;
-            */
             const char *v = node->name;
             int s = node->shadow;
             ast_t *step = node->as.for_loop.step;

@@ -1,3 +1,9 @@
+/*
+Project: Implementace překladače imperativního jazyka IFJ26.
+Varianta: vv-BVS
+Author: Adam Krčmář (xkrcmaa00), Viktor  Ševčík (xsevciv00)
+*/
+
 #include "lexer.h"
 
 #include "stdio.h"

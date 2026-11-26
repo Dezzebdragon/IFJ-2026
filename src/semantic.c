@@ -20,6 +20,13 @@ static int shadow_cnt;
 
 //TYPES
 
+/** 
+ * AI - Generated
+ * Model: Claude
+ * Prompt:
+ * generate semantic.h doxygen comments for functions 
+ */
+
 /**
  * @brief Replaces alias names in type by their real types (unions are flattened).
  * @param t Type to resolve, freed and replaced if it contains an alias.
@@ -250,7 +257,12 @@ static bool sem_numeric_pair(ast_t *n){
     return true;
 }
 
-//ai
+/** 
+ * AI - Generated
+ * Model: Claude
+ * Prompt:
+ * we need a function that checks if an expr can be used where a value of a given type is expected ina sem_func todo comment
+ */
 static ast_t *sem_fit(type_t *target, ast_t *value, err_code_t err, char *msg){
     if (!type_compatible(target, value->type))
     {
@@ -265,7 +277,17 @@ static ast_t *sem_fit(type_t *target, ast_t *value, err_code_t err, char *msg){
     return value;
 }
 
-//ai
+/** 
+ * AI - Generated
+ * Model: Claude
+ * Prompt:
+ * create type_compatible function that compares two types ad returns true if they are the same or have compatible types
+ * T_ANY compatible with any type 
+ * T_INT with T_DOUBLE 
+ * 
+ * in union all members of source type have to fit 
+ * in case some members of source type have to fit 
+ */
 static bool type_compatible(type_t *target, type_t *src){
 
     if (target == NULL || src == NULL)
@@ -396,7 +418,12 @@ static bool union_has(type_t *u, type_t *t){
     return false;
 }
 
-//ai
+/** 
+ * AI - Generated
+ * Model: Claude
+ * Prompt:
+ * i need a function that takes a type_t and replaces all type alliases with real types
+ */
 static type_t *sem_alias_append(type_t *t){
     
     if (t == NULL)

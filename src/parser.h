@@ -93,6 +93,15 @@ bool t_operator(token_t t);
 
 //NONTERMINALS
 
+/** 
+ * AI - Generated
+ * Model: Claude
+ * Prompt:
+ * generate declarations for rules in ../parsrser_final.md each unique rule ex: <program> should be declared as: void n_(rulename)();
+ * names should be lowercase and use snake case naming convention 
+ * on top of each declaration add a doxygen comment, in brief add all rules for that specific rule <program> -> <prolog> <Mdef> EOF 
+ */
+
 /**
  * @brief <program> -> <prolog> <Mdef> EOF
  * fills root program node with definitions
