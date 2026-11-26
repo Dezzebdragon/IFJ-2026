@@ -1,3 +1,12 @@
+ /*
+Project: Implementace překladače imperativního jazyka IFJ26.
+Varianta: vv-BVS
+Author: Adam Krčmář (xkrcmaa00)
+Note: Assisted by AI (Claude Sonnet 5.5):
+      edge case detection (wrong read input),
+      IFJ26 code typo checking,
+      repetetive code
+*/
  #include "codegen.h"
 
  #include "stdio.h"
@@ -5,7 +14,7 @@
  void generate_builtin_func(used_builtin_t used) {
     printf("# builtin functions\n\n");
 
-    /* readLine(): String -- EOF -> "" */
+    // readLine(): String
     if(used[0])
         printf("LABEL readLine\n"
             "CREATEFRAME\n"
@@ -19,7 +28,7 @@
             "POPFRAME\n"
             "RETURN\n\n");
 
-    /* readInt(): Int -- bad input / EOF -> 0 */
+    // readInt(): Int
     if(used[1])
         printf("LABEL readInt\n"
             "CREATEFRAME\n"
@@ -33,7 +42,7 @@
             "POPFRAME\n"
             "RETURN\n\n");
 
-    /* readDouble(): Double -- bad input / EOF -> 0.0 */
+    // readDouble(): Double
     if(used[2])
         printf("LABEL readDouble\n"
             "CREATEFRAME\n"
@@ -47,7 +56,7 @@
             "POPFRAME\n"
             "RETURN\n\n");
 
-    /* readBoolean(): Boolean -- bad input / EOF -> false */
+    // readBoolean(): Boolean
     if(used[3])
         printf("LABEL readBoolean\n"
             "CREATEFRAME\n"
@@ -61,7 +70,7 @@
             "POPFRAME\n"
             "RETURN\n\n");
 
-    /* print(value: Any): Unit -- nil is printed as "()" */
+    // print(value: Any): Unit
     if(used[4])
         printf("LABEL print\n"
             "CREATEFRAME\n"
@@ -80,7 +89,7 @@
             //"PUSHS nil@nil\n"
             "RETURN\n\n");
 
-    /* toStr(value: Any): String */
+    // toStr(value: Any): String
     if(used[5])
         printf("LABEL toStr\n"
             "CREATEFRAME\n"
@@ -94,7 +103,7 @@
             "JUMPIFEQ $toStr$float LF@type string@float\n"
             "JUMPIFEQ $toStr$bool LF@type string@bool\n"
             "JUMPIFEQ $toStr$nil LF@type string@nil\n"
-            "MOVE LF@result LF@value\n"                  /* already a string */
+            "MOVE LF@result LF@value\n"
             "JUMP $toStr$end\n"
             "LABEL $toStr$int\n"
             "INT2STR LF@result LF@value\n"
@@ -114,7 +123,7 @@
             "POPFRAME\n"
             "RETURN\n\n");
 
-    /* toInt(value: Double): Int */
+    // toInt(value: Double): Int
     if(used[6])
         printf("LABEL toInt\n"
             "CREATEFRAME\n"
@@ -127,7 +136,7 @@
             "POPFRAME\n"
             "RETURN\n\n");
 
-    /* strLength(value: String): Int */
+    // strLength(value: String): Int
     if(used[7])
         printf("LABEL strLength\n"
             "CREATEFRAME\n"
@@ -140,7 +149,7 @@
             "POPFRAME\n"
             "RETURN\n\n");
 
-    /* subStr(value: String, start: Int, end: Int): String -- error 40 */
+    // subStr(value: String, start: Int, end: Int): String
     if(used[8])
         printf("LABEL subStr\n"
             "CREATEFRAME\n"
@@ -157,15 +166,15 @@
             "POPS LF@start\n"
             "POPS LF@value\n"
             "STRLEN LF@length LF@value\n"
-            "LT LF@condition LF@start int@0\n"                  /* start < 0 */
+            "LT LF@condition LF@start int@0\n" // start < 0
             "JUMPIFEQ $subStr$err LF@condition bool@true\n"
-            "LT LF@condition LF@end int@0\n"                    /* end < 0 */
+            "LT LF@condition LF@end int@0\n" // end < 0
             "JUMPIFEQ $subStr$err LF@condition bool@true\n"
-            "GT LF@condition LF@start LF@end\n"                 /* start > end */
+            "GT LF@condition LF@start LF@end\n" // start > end
             "JUMPIFEQ $subStr$err LF@condition bool@true\n"
-            "LT LF@condition LF@start LF@length\n"              /* start >= length */
+            "LT LF@condition LF@start LF@length\n" // start >= length
             "JUMPIFEQ $subStr$err LF@condition bool@false\n"
-            "GT LF@condition LF@end LF@length\n"                /* end > length */
+            "GT LF@condition LF@end LF@length\n" // end > length
             "JUMPIFEQ $subStr$err LF@condition bool@true\n"
             "MOVE LF@result string@\n"
             "MOVE LF@index LF@start\n"
@@ -182,7 +191,7 @@
             "LABEL $subStr$err\n"
             "EXIT int@40\n\n");
 
-    /* ord(value: String, index: Int): Int -- -1 on empty / out of range */
+    // ord(value: String, index: Int): Int
     if(used[9])
         printf("LABEL ord\n"
             "CREATEFRAME\n"
@@ -197,7 +206,7 @@
             "STRLEN LF@length LF@value\n"
             "LT LF@condition LF@index int@0\n"
             "JUMPIFEQ $ord$bad LF@condition bool@true\n"
-            "LT LF@condition LF@index LF@length\n"              /* index >= length, also empty string */
+            "LT LF@condition LF@index LF@length\n"
             "JUMPIFEQ $ord$bad LF@condition bool@false\n"
             "STRI2INT LF@result LF@value LF@index\n"
             "JUMP $ord$end\n"
@@ -208,7 +217,7 @@
             "POPFRAME\n"
             "RETURN\n\n");
 
-    /* chr(code: Int): String -- outside 0..127 the interpreter exits with 58 */
+    // chr(code: Int): String
     if(used[10])
         printf("LABEL chr\n"
             "CREATEFRAME\n"
