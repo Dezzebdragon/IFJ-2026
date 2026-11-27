@@ -329,27 +329,31 @@ void generate_node(ast_t *node) {
             printf("LABEL ENDWHILE$%d\n", while_loc);
             break;
 
-        case AST_FOR:
-            const char *v = node->name;
+        case AST_FOR:\
+            // to make prints shorter
+            const char *v = node->name; // i
             int s = node->shadow;
             ast_t *step = node->as.for_loop.step;
             bool incl = node->as.for_loop.inclusive;
             const char *exit_val = incl ? "true" : "false";
 
-            // from, to, step: evaluated exactly once, left to right
+            // from, to, step: evaluated once
             generate_node(node->as.for_loop.from);
             printf("POPS LF@%s$%d\n", v, s);
             generate_node(node->as.for_loop.to);
             printf("POPS LF@$to$%d\n", s);
+            // check step
             if(step) {
                 generate_node(step);
                 printf("POPS LF@$by$%d\n", s);
-                // step == 0 -> runtime error 40
+                // step == 0 runtime error 40
+                // program would be stuck in infinite loop
                 printf("JUMPIFNEQ $FOR$STEPOK$%d LF@$by$%d int@0\n", s, s);
                 printf("EXIT int@40\n");
                 printf("LABEL $FOR$STEPOK$%d\n", s);
             }
             else
+                // default value if not specified
                 printf("MOVE LF@$by$%d int@1\n", s);
 
             printf("LABEL $FOR$%d\n", s);
@@ -371,16 +375,18 @@ void generate_node(ast_t *node) {
                 printf("LABEL $FOR$BODY$%d\n", s);
             }
 
-            // guards: any false guard skips the body, but still increments
+            // guards -- false guard skips the body and increments
             for(ast_t *g = node->as.for_loop.guards; g; g = g->next) {
                 generate_node(g);
                 printf("PUSHS bool@false\n");
                 printf("JUMPIFEQS $FOR$NEXT$%d\n", s);
             }
 
+            // body of for loop
             generate_node(node->as.for_loop.body);
 
             printf("LABEL $FOR$NEXT$%d\n", s);
+            // increment / decrement i
             printf("ADD LF@%s$%d LF@%s$%d LF@$by$%d\n", v, s, v, s, s);
             printf("JUMP $FOR$%d\n", s);
             printf("LABEL $ENDFOR$%d\n", s);
@@ -554,7 +560,6 @@ void generate_node(ast_t *node) {
         printf("INT2FLOATS\n");
         break;
 
-//-----------------------WYKY--------------------------
         case AST_TYPE_DEF:
         break;
 
