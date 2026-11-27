@@ -21,6 +21,10 @@ bool prec_stack_is_empty(stack *s){
 
 void prec_stack_dispose(stack *s){
     while (!prec_stack_is_empty(s)){
+        if ( s->top->node == NULL)
+        {
+             delete_token(&s->top->token);
+        }
         prec_stack_pop(s);
     }
 }

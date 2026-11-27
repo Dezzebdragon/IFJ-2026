@@ -313,6 +313,7 @@ static void precedence_process(stack *s, stack *s_postfix, Symbols new_symbol, t
 void precedence_push(stack *s, stack *s_postfix, token_t token){
     // there already was an error in this expression
     if(prec_stack_top_symbol(s) == id_error){
+        delete_token(&token);
         return;
     }
 
