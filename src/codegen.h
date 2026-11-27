@@ -33,7 +33,7 @@ int class_field_slot(ast_t *cls, const char *field);
  * @brief Prints a literal as an IFJcode26 constant, e.g. int@5.
  * @param lit Literal node.
  */
-void emit_const(ast_t *lit);
+void print_const(ast_t *lit);
 
 /**
  * @brief Checks the runtime type of GF@$TMP1 against one type name.
@@ -43,7 +43,7 @@ void emit_const(ast_t *lit);
  * @param rt   Type name as IFJcode26 spells it ("int", "float", ...).
  * @param fail Label to jump to on mismatch.
  */
-void emit_runtime_type(const char *rt, const char *fail);
+void print_runtime_type(const char *rt, const char *fail);
 
 /**
  * @brief Checks that GF@$TMP1 fits the static type t.
@@ -53,7 +53,7 @@ void emit_runtime_type(const char *rt, const char *fail);
  * @param t    Type to check, NULL does nothing.
  * @param fail Label to jump to on mismatch.
  */
-void emit_type_test(type_t *t, const char *fail);
+void print_type_test(type_t *t, const char *fail);
 
 /**
  * @brief Matches GF@$TMP1 against a pattern of a match case.
@@ -63,7 +63,7 @@ void emit_type_test(type_t *t, const char *fail);
  * @param pat  Pattern node.
  * @param fail Label to jump to when it doesn't match.
  */
-void emit_pattern(ast_t *pat, const char *fail);
+void print_pattern(ast_t *pat, const char *fail);
 
 /**
  * @brief Defines variables for function parameters and pops their values

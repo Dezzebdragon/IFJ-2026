@@ -50,7 +50,7 @@ int class_field_slot(ast_t *cls, const char *field) {
     return -1;
 }
 
-void emit_const(ast_t *lit) {
+void print_const(ast_t *lit) {
     switch(lit->type->type_kind) {
         case T_INT:
             printf("int@%d", lit->as.literal.value.i);
@@ -76,26 +76,26 @@ void emit_const(ast_t *lit) {
     }
 }
 
-void emit_runtime_type(const char *rt, const char *fail) {
+void print_runtime_type(const char *rt, const char *fail) {
     printf("TYPE GF@$TMP2 GF@$TMP1\n");
     printf("JUMPIFNEQ %s GF@$TMP2 string@%s\n", fail, rt);
 }
 
-void emit_type_test(type_t *t, const char *fail) {
+void print_type_test(type_t *t, const char *fail) {
     static unsigned union_count = 0;
 
     if(t == NULL)
         return;
 
     switch(t->type_kind) {
-        case T_INT:    emit_runtime_type("int", fail);    break;
-        case T_DOUBLE: emit_runtime_type("float", fail);  break;
-        case T_STRING: emit_runtime_type("string", fail); break;
-        case T_BOOL:   emit_runtime_type("bool", fail);   break;
-        case T_UNIT:   emit_runtime_type("nil", fail);    break;
+        case T_INT:    print_runtime_type("int", fail);    break;
+        case T_DOUBLE: print_runtime_type("float", fail);  break;
+        case T_STRING: print_runtime_type("string", fail); break;
+        case T_BOOL:   print_runtime_type("bool", fail);   break;
+        case T_UNIT:   print_runtime_type("nil", fail);    break;
         case T_CLASS:
             // arrays are only used for case classes, the tag tells which one
-            emit_runtime_type("array", fail);
+            print_runtime_type("array", fail);
             printf("ARRAYGET GF@$TMP2 GF@$TMP1 int@0\n");
             printf("JUMPIFNEQ %s GF@$TMP2 string@%s\n", fail, t->class_name);
             break;
@@ -106,7 +106,7 @@ void emit_type_test(type_t *t, const char *fail) {
             char next[48];
             for(union_elem *m = t->members; m; m = m->next, k++) {
                 snprintf(next, sizeof next, "$UNION$%u$%u", id, k);
-                emit_type_test(m->union_type, next);
+                print_type_test(m->union_type, next);
                 printf("JUMP $UNION$%u$OK\n", id);
                 printf("LABEL %s\n", next);
             }
@@ -119,7 +119,7 @@ void emit_type_test(type_t *t, const char *fail) {
     }
 }
 
-void emit_pattern(ast_t *pat, const char *fail) {
+void print_pattern(ast_t *pat, const char *fail) {
     switch(pat->kind) {
         case AST_CASE_SINK:
             break;
@@ -127,20 +127,20 @@ void emit_pattern(ast_t *pat, const char *fail) {
         case AST_CASE_LITERAL:
             // EQ/JUMPIFNEQ on different types is a runtime error, so check the type first
             if(pat->type->type_kind != T_UNIT)
-                emit_type_test(pat->type, fail);
+                print_type_test(pat->type, fail);
             printf("JUMPIFNEQ %s GF@$TMP1 ", fail);
-            emit_const(pat);
+            print_const(pat);
             printf("\n");
             break;
 
         case AST_CASE_TYPED:
-            emit_type_test(pat->type, fail);
+            print_type_test(pat->type, fail);
             printf("MOVE LF@%s$%d GF@$TMP1\n", pat->name, pat->shadow);   // was LF@%s
             break;
 
         case AST_CASE_CLASS:
             type_t cls_type = { T_CLASS, pat->name, NULL };
-            emit_type_test(&cls_type, fail);
+            print_type_test(&cls_type, fail);
             int slot = 1;
             for(ast_t *f = pat->as.class.fields; f; f = f->next, slot++)
                 printf("ARRAYGET LF@%s$%d GF@$TMP1 int@%d\n", f->name, f->shadow, slot);  // was LF@%s
@@ -575,7 +575,7 @@ void generate_node(ast_t *node) {
                 printf("LABEL $CASE$%u$%u\n", match_loc, case_no);
                 printf("POPS GF@$TMP1\n");
                 printf("PUSHS GF@$TMP1\n");
-                emit_pattern(pat, fail);
+                print_pattern(pat, fail);
 
                 if(guard) {
                     generate_node(guard);
