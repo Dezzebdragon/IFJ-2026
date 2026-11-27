@@ -31,7 +31,7 @@ static const char *const builtin_names[] = {
 
 static ast_t *program_root = NULL;
 
-static ast_t *class_def_find(const char *name) {
+ast_t *class_def_find(const char *name) {
     if(name == NULL || program_root == NULL)
         return NULL;
     for(ast_t *d = program_root->as.program.defs; d; d = d->next) {
@@ -41,7 +41,7 @@ static ast_t *class_def_find(const char *name) {
     return NULL;
 }
 
-static int class_field_slot(ast_t *cls, const char *field) {
+int class_field_slot(ast_t *cls, const char *field) {
     int slot = 1;
     for(ast_t *p = cls->as.class_def.params; p; p = p->next, slot++) {
         if(strcmp(p->name, field) == 0)
@@ -50,7 +50,7 @@ static int class_field_slot(ast_t *cls, const char *field) {
     return -1;
 }
 
-static void emit_const(ast_t *lit) {
+void emit_const(ast_t *lit) {
     switch(lit->type->type_kind) {
         case T_INT:
             printf("int@%d", lit->as.literal.value.i);
@@ -76,12 +76,12 @@ static void emit_const(ast_t *lit) {
     }
 }
 
-static void emit_runtime_type(const char *rt, const char *fail) {
+void emit_runtime_type(const char *rt, const char *fail) {
     printf("TYPE GF@$TMP2 GF@$TMP1\n");
     printf("JUMPIFNEQ %s GF@$TMP2 string@%s\n", fail, rt);
 }
 
-static void emit_type_test(type_t *t, const char *fail) {
+void emit_type_test(type_t *t, const char *fail) {
     static unsigned union_count = 0;
 
     if(t == NULL)
@@ -119,7 +119,7 @@ static void emit_type_test(type_t *t, const char *fail) {
     }
 }
 
-static void emit_pattern(ast_t *pat, const char *fail) {
+void emit_pattern(ast_t *pat, const char *fail) {
     switch(pat->kind) {
         case AST_CASE_SINK:
             break;
@@ -152,7 +152,7 @@ static void emit_pattern(ast_t *pat, const char *fail) {
     }
 }
 
-static void init_params(ast_t *node) {
+void init_params(ast_t *node) {
     //declare_var(node->name);
     printf("DEFVAR LF@%s$%d\n", node->name, node->shadow);
     if(node->next)
@@ -160,7 +160,7 @@ static void init_params(ast_t *node) {
     printf("POPS LF@%s$%d\n", node->name, node->shadow);
 }
 
-static void find_declarations(ast_t *node) {
+void find_declarations(ast_t *node) {
     if(node == NULL)
         return;
 
