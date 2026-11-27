@@ -66,30 +66,30 @@ void emit_type_test(type_t *t, const char *fail);
 void emit_pattern(ast_t *pat, const char *fail);
 
 /**
- * @brief Defines the parameter variables and pops their values off the stack.
+ * @brief Defines variables for function parameters and pops their values
  *
- * Recursive, because the last argument is on top of the stack.
+ * Definitions and poping reversed -- handled by recursion
  *
  * @param node First parameter of the list.
  */
 void init_params(ast_t *node);
 
 /**
- * @brief Emits DEFVAR for every local variable found in a subtree.
- * @param node Subtree root, NULL is fine.
+ * @brief Finds definitions of all variables inside a functions and mooves them to the beginning of function
+ * @param node Start with block node in function body
  */
 void find_declarations(ast_t *node);
 
 /**
- * @brief Generates IFJcode26 for a node and everything under it.
- * @param node Usually the program root.
+ * @brief Main function of codegen. Generates IFJcode26 for node and everything inside.
+ * @param node Start with the program root program root.
  */
 void generate_node(ast_t *node);
 
 /**
- * @brief Emits the code of the builtin functions the program actually uses.
+ * @brief Adds builtin functions at the end of IFJcode26 program when needed 
  *
- * Lives in builtin_func.c.
+ * builtin_func.c.
  *
  * @param used One flag per builtin, true if it is used.
  */
